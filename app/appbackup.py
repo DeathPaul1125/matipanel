@@ -881,8 +881,9 @@ def _read_remote(dest, path, cap=CONFIG_MAX + 1024 * 1024):
     return r.stdout
 
 
-def recover(name, stamp, dest_id):
+def recover(name, stamp, dest_id, replace=False):
     """Recuperación ante desastres: recrea en este servidor una app que solo existe en los respaldos.
+    Con `replace`, si la app ya existe aquí se elimina (con sus datos) y se recrea desde el respaldo.
 
     Orden: configuración → base de datos y volúmenes → despliegue. Así las migraciones del primer despliegue
     corren sobre los datos recuperados (solo aplican las pendientes) y no sobre una base vacía.
@@ -892,8 +893,8 @@ def recover(name, stamp, dest_id):
         raise Fail("Ese servidor de respaldos no existe")
     if not D.valid_name(name) or not STAMP_RE.fullmatch(stamp):
         raise Fail("Respaldo inválido")
-    if D.lstat_kind(D.app_dir(name)) is not None:
-        raise Fail(f"Ya existe una app «{name}» en este servidor: usa «Ver respaldos → Restaurar» o elimínala primero")
+    if not replace and D.lstat_kind(D.app_dir(name)) is not None:
+        raise Fail(f"Ya existe una app «{name}» en este servidor: usa «Ver respaldos → Restaurar» o «Reemplazar…»")
     if not D.compose_cmd():
         raise Fail("Instala Docker y Docker Compose en este servidor antes de recuperar apps")
     if not _run_lock.acquire(blocking=False):
@@ -924,6 +925,13 @@ def recover(name, stamp, dest_id):
         except (ValueError, UnicodeDecodeError):
             sec = {}
         sec = sec if isinstance(sec, dict) and all(isinstance(v, str) for v in sec.values()) else {}
+        if replace and D.lstat_kind(d) is not None:  # solo tras validar el respaldo: si está dañado, no se borra nada
+            _step(name, "Eliminando la app actual de este servidor (contenedores, base y archivos)")
+            try:
+                for w in D.delete_app(name, volumes=True):
+                    _log(name, f"Aviso: {w}")
+            except (RuntimeError, OSError) as e:
+                raise Fail(f"No se pudo eliminar la app actual: {e}")
         # El estado de ejecución era del servidor anterior: aquí todavía no hay ninguna versión desplegada
         cfg.update(draft=False, active_slot=None, slots={"blue": None, "green": None}, current=None, last_build_sha=None)
         ports, bases = D.used_ports()

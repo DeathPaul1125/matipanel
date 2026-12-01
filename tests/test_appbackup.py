@@ -26,7 +26,7 @@ B._popen = lambda cmd, **kw: real_popen([sys.executable, os.path.join(os.path.di
 B.volume_mountpoint = lambda vol, create=False: ROOT + "/vol"
 calls = []
 real_run = D._run
-D._run = lambda cmd, **kw: (calls.append(cmd), (0, "", ""))[1] if cmd[0] == "docker" else real_run(cmd, **kw)
+D._run = lambda cmd, *a, **kw: (calls.append(cmd), (0, "", ""))[1] if cmd[0] == "docker" else real_run(cmd, *a, **kw)
 REMOTE = TMPD + "/abtest/remote/matipanel"
 B.update(lambda c: c.__setitem__("dest", {"host": "10.0.0.9", "port": 22, "user": "respaldos", "path": REMOTE}))
 B.update(lambda c: c["apps"].__setitem__("quetzal", {"enabled": True, "schedule": "daily", "time": "02:00", "keep": 2}))
@@ -132,6 +132,9 @@ try:  # ya existe: no se pisa
     raise AssertionError("debía negarse")
 except B.Fail as e:
     assert "Ya existe" in str(e)
+os.chmod(appd + "/env.mount", 0o600)  # Windows: rmtree no borra solo lectura (en Linux, root sí)
+res = B.recover("quetzal", r5["name"], w["id"], replace=True)  # «Reemplazar…»: borra la de aquí y la recrea
+assert D.load_config("quetzal") and open(ROOT + "/vol/sub/nota.txt").read() == "hola" and not B._run_lock.locked()
 
 # Un respaldo con app.json manipulado no crea nada
 bad = f"{ROOT}/smb/{w['id']}/MatiPanel/quetzal/{r5['name']}"

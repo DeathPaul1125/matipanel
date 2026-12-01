@@ -194,7 +194,14 @@ La tarjeta **Recuperación ante desastres** está **al final** de la página **R
 
 > **Importante:** Se despliega el código **actual de la rama** en GitHub, no necesariamente el commit que estaba en línea al hacer el respaldo (`manifest.json` indica cuál era). Si la rama avanzó con cambios que no quieres, revierte en GitHub y vuelve a desplegar.
 
-Si algo falla durante la recuperación, se deshace todo lo creado (contenedores, volúmenes y carpeta de la app): revisa el registro, corrige la causa y vuelve a pulsar **Recuperar…**, o elige un respaldo anterior. Si la app ya existe en este servidor, usa **Ver respaldos → Restaurar…** en su lugar.
+Si algo falla durante la recuperación, se deshace todo lo creado (contenedores, volúmenes y carpeta de la app): revisa el registro, corrige la causa y vuelve a pulsar **Recuperar…**, o elige un respaldo anterior.
+
+**Si la app ya existe en este servidor** («Ya existe»), tienes dos caminos:
+
+- **Ver respaldos → Restaurar…** (en la tabla de arriba): restaura solo su base de datos y sus archivos. Conserva su configuración actual.
+- **Reemplazar…**: elimina la app de este servidor, con su base de datos y sus archivos, y la recupera completa desde el respaldo: configuración, `.env`, base de datos, archivos subidos y despliegue. Úsalo cuando la creaste a mano en el servidor nuevo o quedó a medias.
+
+> **Importante:** **Reemplazar…** borra lo que la app tenga en este servidor y no esté en el respaldo, y no se puede deshacer. Primero se lee y se valida el respaldo, así que si está dañado no se borra nada.
 
 Si el respaldo es de una versión anterior a la 0.8.0 y el repositorio es privado por SSH, el registro muestra una **clave de despliegue nueva**: agrégala en GitHub (**Settings → Deploy keys**) y pulsa **Desplegar** en la app.
 

@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.3] - 2026-12-01
+
+### Añadido
+- Respaldos de apps → Recuperación ante desastres: **Reemplazar…** en las apps que ya existen en este servidor. Elimina la app local, con su base y sus archivos, y la recupera completa desde el respaldo. Antes solo se podía recuperar una app que no existiera. El respaldo se valida antes de borrar nada.
+
 ## [0.20.2] - 2026-12-01
 
 ### Corregido

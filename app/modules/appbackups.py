@@ -192,13 +192,14 @@ def recover():
         return _err("Escribe el nombre de la aplicación para confirmar")
     if not B.ready(B.find_dest(B.load(), dest_id)):
         return _err("Ese servidor de respaldos no existe", 404)
-    if D.lstat_kind(D.app_dir(name)) is not None:
-        return _err(f"Ya existe una app «{name}» en este servidor: usa «Ver respaldos → Restaurar»", 409)
+    replace = d.get("replace") is True
+    if not replace and D.lstat_kind(D.app_dir(name)) is not None:
+        return _err(f"Ya existe una app «{name}» en este servidor: usa «Ver respaldos → Restaurar» o «Reemplazar…»", 409)
     if not D.compose_cmd():
         return _err("Instala Docker y Docker Compose en este servidor antes de recuperar apps", 409)
     if B._run_lock.locked():
         return _err("Ya hay un respaldo o una restauración en curso; espera a que termine", 409)
-    B.run_async(B.recover, name, stamp, dest_id)
+    B.run_async(B.recover, name, stamp, dest_id, replace)
     return jsonify({"ok": True})
 
 
