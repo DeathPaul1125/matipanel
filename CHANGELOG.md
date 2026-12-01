@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.4] - 2026-12-01
+
+### Mejorado
+- Respaldos de apps → Recuperación ante desastres: la lista de servidores muestra la **carpeta** de cada uno (`\\servidor\cbu\Desarrollo…`), no solo su nombre, para saber de dónde se recupera cuando hay varias carpetas (Desarrollo y Producción) en el mismo equipo.
+
 ## [0.20.3] - 2026-12-01
 
 ### Añadido

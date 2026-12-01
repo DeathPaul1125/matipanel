@@ -516,7 +516,8 @@ const stampTime = s => new Date(s.replace(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(
 let DR = [], DR_APP = null;
 function fillDrDest() {
   const sel = $('dr-dest'), cur = sel.value;
-  sel.innerHTML = OV.dests.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}</option>`).join('') || '<option value="">(sin servidores)</option>';
+  // con la carpeta: con varios servidores en el mismo equipo (Desarrollo / Produccion) el nombre no basta
+  sel.innerHTML = OV.dests.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name + ' — ' + destTarget(d).split(' · ')[0])}</option>`).join('') || '<option value="">(sin servidores)</option>';
   if (OV.dests.some(d => d.id === cur)) sel.value = cur;
 }
 async function drScan() {
