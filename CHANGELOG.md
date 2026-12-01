@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.2] - 2026-12-01
+
+### Corregido
+- Respaldos de apps, servidor Windows o NAS: **Recurso compartido** acepta `Recurso\Subcarpeta` y también la ruta copiada del Explorador de Windows (`\\servidor\Recurso\Subcarpeta`). El recurso es el primer nombre, y las subcarpetas se agregan delante de «Carpeta dentro del recurso». Antes daba «Recurso compartido inválido».
+
 ## [0.20.1] - 2026-11-24
 
 ### Corregido

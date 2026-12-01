@@ -155,10 +155,15 @@ def validate_dest(d, old=None):
             return None, "Carpeta inválida: ruta absoluta de al menos dos niveles, p. ej. /srv/respaldos/matipanel"
         out.update(user=user, path=path)
         return out, ""
-    share = str(d.get("share", "")).strip().strip("\\/")
+    # «cbu\Desarrollo» o la ruta copiada del Explorador («\\servidor\cbu\Desarrollo»): el recurso es solo
+    # el primer nombre; lo demás son carpetas dentro de él y van delante de «Carpeta dentro del recurso».
+    sparts = [p.strip() for p in str(d.get("share", "")).replace("\\", "/").split("/") if p.strip()]
+    if len(sparts) > 1 and sparts[0].lower() == host.lower():
+        sparts = sparts[1:]
+    share = sparts[0] if sparts else ""
     if not SHARE_RE.fullmatch(share) or share.endswith((" ", ".")):
-        return None, "Recurso compartido inválido: el nombre de la carpeta compartida, p. ej. Respaldos"
-    parts = [p for p in str(d.get("path", "")).replace("\\", "/").strip().split("/") if p]
+        return None, "Recurso compartido inválido: el nombre de la carpeta compartida, p. ej. Respaldos o Respaldos\\Subcarpeta"
+    parts = sparts[1:] + [p for p in str(d.get("path", "")).replace("\\", "/").strip().split("/") if p]
     if len(parts) > 8 or any(not SMB_PART_RE.fullmatch(p) or p.endswith((" ", ".")) for p in parts):
         return None, "Carpeta inválida: subcarpetas dentro del recurso, p. ej. MatiPanel o Apps\\Produccion"
     user, domain = str(d.get("user", "")).strip(), str(d.get("domain", "")).strip()
@@ -1439,6 +1444,12 @@ if __name__ == "__main__":
     for bad in ({"share": "a/../b"}, {"share": "x;y"}, {"path": "a/../b"}, {"path": "a/b."}, {"user": "u\nx"},
                 {"domain": "dom;rm"}, {"password": "a\nusername=root"}, {"password": ""}, {"type": "ftp"}):
         assert validate_dest({"type": "smb", "host": "h", "share": "R", "user": "u", "password": "p", **bad})[1], bad
+    base_smb = {"type": "smb", "host": "192.100.10.51", "user": "u", "password": "p"}
+    sub, err = validate_dest({**base_smb, "share": "cbu\\Desarrollo", "path": "MatiPanel"})
+    assert not err and sub["share"] == "cbu" and sub["path"] == "/Desarrollo/MatiPanel", (sub, err)
+    unc, err = validate_dest({**base_smb, "share": "\\\\192.100.10.51\\cbu\\Desarrollo\\", "path": ""})
+    assert not err and unc["share"] == "cbu" and unc["path"] == "/Desarrollo", (unc, err)
+    assert validate_dest({**base_smb, "share": "cbu/../etc"})[1] and validate_dest({**base_smb, "share": "\\\\"})[1]
     assert "contraseña" in _smb_error("mount error(13): Permission denied", 32)
     cfg = {"dests": [w, {"id": "abcd1234", "type": "ssh"}], "apps": {"a": {"dest": "abcd1234"}}, "state": {}}
     assert app_dest(cfg, "a")["id"] == "abcd1234" and app_dest(cfg, "b")["id"] == w["id"] and app_dest(cfg, "a", "zzzz") is None
