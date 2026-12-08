@@ -15,8 +15,10 @@ import os
 import posixpath
 import subprocess
 import tarfile
+import shutil
 import tempfile
 import time
+from contextlib import ExitStack
 
 from flask import Blueprint, Response, jsonify, render_template, request
 from flask_login import login_required
@@ -54,6 +56,9 @@ UNZIP_SCRIPT = ('[ -f "$1" ] || { echo "MPERR:No es un archivo" >&2; exit 2; }; 
                 "zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \"$1\" \"$2\"; "
                 'else rmdir -- "$2"; echo "MPERR:Este contenedor no tiene unzip, bsdtar, PHP ni Python para descomprimir" >&2; exit 5; fi; '
                 'r=$?; chown -R "$o" -- "$2"; exit $r')
+# Subida: a un temporal junto al destino y luego mv, para no dejar un archivo a medias si se corta
+UPLOAD_SCRIPT = ('t="$1.mp-subiendo"; if cat > "$t" && chown "$2" -- "$t" && mv -f -- "$t" "$1"; then exit 0; fi; '
+                 'rm -f -- "$t"; echo "MPERR:No se pudo escribir el archivo en el contenedor" >&2; exit 1')
 RENAME_SCRIPT = '[ -e "$2" ] && { echo "MPERR:Ya existe un elemento con ese nombre" >&2; exit 4; }; mv -- "$1" "$2"'
 
 
@@ -349,7 +354,11 @@ def download():
 @cfiles_bp.route("/api/upload", methods=["POST"])
 @login_required
 def upload():
-    """Archivos del navegador → carpeta del contenedor, con el dueño de esa carpeta (docker cp - desde un tar)."""
+    """Archivos del navegador → carpeta del contenedor, con el dueño de esa carpeta.
+
+    Con `docker exec -i … cat`, como Guardar: se escribe dentro del contenedor y llega al volumen.
+    `docker cp` respondía bien pero, en algunos Docker, dejaba el archivo en la capa del contenedor,
+    tapada por el volumen montado encima: «subido», pero invisible."""
     if (g := _write_guard()):
         return g
     if (request.content_length or 0) > MAX_UPLOAD:
@@ -358,37 +367,37 @@ def upload():
     files = request.files.getlist("files")
     if not c or not path or not files:
         return _bad("Datos inválidos")
+    names = [posixpath.basename((f.filename or "").replace("\\", "/")) for f in files]
+    for f, name in zip(files, names):
+        if not name or name in (".", "..") or any(x in name for x in "\x00\n\r"):
+            return _bad(f"Nombre de archivo inválido: {f.filename!r}")
     code, out, err = _exec(c, '[ -d "$1" ] || { echo "MPERR:La carpeta no existe" >&2; exit 2; }; stat -c %u:%g -- "$1"', path)
     if code != 0:
         return _bad(_err_text(code, err), 404)
+    owner = out.decode(errors="replace").strip()
+    owner = owner if owner.replace(":", "").isdigit() else "0:0"
     try:
-        uid, gid = (int(x) for x in out.decode().strip().split(":"))
-    except ValueError:
-        uid = gid = 0
-    names = []
-    try:
-        # /var/tmp (disco): en Debian 13 /tmp es tmpfs, en RAM, y Werkzeug ya guardó ahí la subida
-        with tempfile.TemporaryFile(dir="/var/tmp" if os.path.isdir("/var/tmp") else None) as tmp:
-            with tarfile.open(fileobj=tmp, mode="w") as tar:
-                for f in files:
-                    name = posixpath.basename((f.filename or "").replace("\\", "/"))
-                    if not name or name in (".", "..") or any(x in name for x in "\x00\n\r"):
-                        return _bad(f"Nombre de archivo inválido: {f.filename!r}")
-                    f.stream.seek(0, os.SEEK_END)
-                    size = f.stream.tell()
+        for f, name in zip(files, names):
+            dest = posixpath.join(path, name)
+            with ExitStack() as st:
+                src = f.stream
+                try:
+                    src.fileno()  # Werkzeug ya lo guardó en un archivo temporal: se pasa tal cual
+                except (AttributeError, OSError, ValueError):  # pequeño, en memoria: a un temporal en disco
+                    # /var/tmp (disco): en Debian 13 /tmp es tmpfs, en RAM
+                    src = st.enter_context(tempfile.TemporaryFile(dir="/var/tmp" if os.path.isdir("/var/tmp") else None))
                     f.stream.seek(0)
-                    info = tarfile.TarInfo(name)
-                    info.size, info.mode, info.uid, info.gid, info.mtime = size, 0o644, uid, gid, int(time.time())
-                    tar.addfile(info, f.stream)
-                    names.append(name)
-            tmp.seek(0)
-            # -a: respeta el uid/gid del tar (el dueño de la carpeta); sin él, docker cp deja todo como root:root
-            r = subprocess.run(["docker", "cp", "-a", "-", f"{c}:{path}"], stdin=tmp, capture_output=True, timeout=600)
+                    shutil.copyfileobj(f.stream, src)
+                src.seek(0)
+                r = subprocess.run(["docker", "exec", "-i", "-u", "0", c, "sh", "-c", UPLOAD_SCRIPT, "sh", dest, owner],
+                                   stdin=src, capture_output=True, timeout=1800)
+            if r.returncode != 0:
+                return _bad(f"{name}: " + _err_text(r.returncode, r.stderr.decode(errors="replace")), 500)
     except Exception as e:  # siempre JSON: la pantalla muestra la causa, no «<!doctype … is not valid JSON»
         logging.exception("Subida a %s:%s", c, path)
         if isinstance(e, OSError) and e.errno == errno.ENOSPC:
             return _bad("No hay espacio en el disco del servidor (/tmp o /var/tmp) para preparar la subida", 507)
+        if isinstance(e, subprocess.TimeoutExpired):
+            return _bad("La copia al contenedor tardó más de 30 minutos", 504)
         return _bad(f"{type(e).__name__}: {e}", 500)
-    if r.returncode != 0:
-        return _bad(r.stderr.decode(errors="replace").strip()[-500:] or "docker cp falló", 500)
     return jsonify({"ok": True, "message": f"{len(names)} archivo(s) subido(s)", "names": names})

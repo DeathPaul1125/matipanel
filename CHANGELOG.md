@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.8] - 2026-12-08
+
+### Corregido
+- Archivos de contenedores → **Subir**: decía «subido», pero el archivo no aparecía en carpetas de un volumen, como `storage`. `docker cp` lo dejaba en la capa del contenedor, debajo del volumen montado. Ahora se escribe con `docker exec`, igual que **Guardar**: llega al volumen, queda con el dueño de la carpeta y se escribe primero a un temporal, para no dejar un archivo a medias si la subida se corta.
+
 ## [0.20.7] - 2026-12-08
 
 ### Añadido

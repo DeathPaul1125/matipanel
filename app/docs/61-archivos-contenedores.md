@@ -26,7 +26,7 @@ Arriba de la lista, el panel dice si la carpeta actual es **volumen** o **tempor
 
 ## Seguridad
 
-- Todo se hace con `docker exec` como root dentro del contenedor y con `docker cp`. Docker resuelve las rutas y los enlaces simbólicos **dentro** del contenedor, así que un enlace creado ahí no puede apuntar a archivos del servidor.
+- Todo se hace con `docker exec` como root dentro del contenedor (también **Subir**, para que el archivo llegue al volumen) y, para descargar, con `docker cp`. Docker resuelve las rutas y los enlaces simbólicos **dentro** del contenedor, así que un enlace creado ahí no puede apuntar a archivos del servidor.
 - No se pueden borrar carpetas del sistema (`/`, `/etc`, `/usr`…).
 - Los usuarios con rol **Solo lectura** no entran, igual que a Archivos y a la Terminal. Con rol **Personalizado** se da por separado: **Archivos de contenedores** en [Permisos del panel](35-permisos.md).
 - Con `MATIPANEL_FILE_WRITE=0` (ver [Archivos](26-archivos.md)) solo se puede ver y descargar.
