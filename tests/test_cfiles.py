@@ -115,6 +115,22 @@ assert r.status_code == 500 and r.get_json()["error"] == "ValueError: rompió"
 CF.tempfile.TemporaryFile = real_tf
 assert c.post(UP, data={**form(), "files": (io.BytesIO(b"x"), "..")}, content_type="multipart/form-data").status_code == 400
 
+# Pegar y eliminar por lotes: todas las rutas como argumentos; nada del sistema
+CF.subprocess.run = fake_run
+P = "/archivos-contenedores/api/paste"
+C1 = "matipanel-rrhh-app_blue-1"
+r = c.post(P, json={"c": C1, "path": "/var/www/html/storage/app/b", "mode": "cut", "paths": ["/var/www/html/storage/app/a.zip", "/var/www/html/storage/app/x"]})
+assert r.get_json()["ok"], r.get_json()
+assert calls[-1][-4:] == ["cut", "/var/www/html/storage/app/b", "/var/www/html/storage/app/a.zip", "/var/www/html/storage/app/x"], calls[-1]
+assert c.post(P, json={"c": C1, "path": "/tmp", "mode": "mover", "paths": ["/a"]}).status_code == 400
+assert c.post(P, json={"c": C1, "path": "/tmp", "mode": "copy", "paths": []}).status_code == 400
+assert c.post(P, json={"c": C1, "path": "/tmp", "mode": "copy", "paths": ["/a", "/a"]}).status_code == 400
+assert c.post(P, json={"c": C1, "path": "/tmp", "mode": "cut", "paths": ["/etc"]}).status_code == 400
+assert c.post(P, json={"c": C1, "path": "/etc", "mode": "copy", "paths": ["/a"]}).status_code == 400
+r = c.post("/archivos-contenedores/api/delete", json={"c": C1, "paths": ["/var/www/html/storage/app/a", "/var/www/html/storage/app/b c"]})
+assert r.get_json()["ok"] and calls[-1][-2:] == ["/var/www/html/storage/app/a", "/var/www/html/storage/app/b c"] and '"$@"' in calls[-1][-4]
+assert c.post("/archivos-contenedores/api/delete", json={"c": C1, "paths": ["/var/www/x", "/usr"]}).status_code == 400
+
 # Descomprimir: rutas como argumentos, carpeta nueva junto al zip, nombres raros rechazados
 CF.subprocess.run = fake_run
 r = c.post("/archivos-contenedores/api/unzip", json={"c": "matipanel-rrhh-app_blue-1", "path": "/var/www/html/storage/app/a.zip", "name": "a"})

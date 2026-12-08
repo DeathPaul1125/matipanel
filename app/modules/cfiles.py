@@ -59,6 +59,15 @@ UNZIP_SCRIPT = ('[ -f "$1" ] || { echo "MPERR:No es un archivo" >&2; exit 2; }; 
 # Subida: a un temporal junto al destino y luego mv, para no dejar un archivo a medias si se corta
 UPLOAD_SCRIPT = ('t="$1.mp-subiendo"; if cat > "$t" && chown "$2" -- "$t" && mv -f -- "$t" "$1"; then exit 0; fi; '
                  'rm -f -- "$t"; echo "MPERR:No se pudo escribir el archivo en el contenedor" >&2; exit 1')
+# Pegar: $1 copy|cut, $2 carpeta destino, el resto los orígenes. Primero se comprueba todo (nada se pisa,
+# ninguna carpeta dentro de sí misma) y luego se copia (cp -a: conserva dueño y permisos) o se mueve.
+PASTE_SCRIPT = ('m="$1"; d="$2"; shift 2; [ -d "$d" ] || { echo "MPERR:La carpeta destino no existe" >&2; exit 2; }; '
+                'for s in "$@"; do b="$(basename "$s")"; '
+                '[ -e "$s" ] || [ -L "$s" ] || { echo "MPERR:Ya no existe: $s" >&2; exit 2; }; '
+                'if [ -e "$d/$b" ] || [ -L "$d/$b" ]; then echo "MPERR:Ya existe en la carpeta destino: $b" >&2; exit 4; fi; '
+                'case "$d/" in "$s"/*) echo "MPERR:No se puede pegar una carpeta dentro de sí misma: $b" >&2; exit 4;; esac; done; '
+                'for s in "$@"; do if [ "$m" = cut ]; then mv -- "$s" "$d/" || exit 1; else cp -a -- "$s" "$d/" || exit 1; fi; done')
+MAX_BATCH = 1000
 RENAME_SCRIPT = '[ -e "$2" ] && { echo "MPERR:Ya existe un elemento con ese nombre" >&2; exit 4; }; mv -- "$1" "$2"'
 
 
@@ -291,15 +300,44 @@ def unzip():
 def delete():
     if (g := _write_guard()):
         return g
-    c, path, _ = _args()
-    if not c or not path:
+    c, path, d = _args()
+    paths = _paths(d) if "paths" in d else [path]  # uno («path») o varios a la vez («paths»)
+    if not c or not paths or not all(paths):
         return _bad("Datos inválidos")
-    if is_protected(path):
-        return _bad(f"{path} es una carpeta del sistema: no se borra")
-    code, _, err = _exec(c, 'rm -rf -- "$1"', path, timeout=300)
+    if (p := next((p for p in paths if is_protected(p)), None)):
+        return _bad(f"{p} es una carpeta del sistema: no se borra")
+    code, _, err = _exec(c, 'rm -rf -- "$@"', *paths, timeout=1800)
     if code != 0:
         return _bad(_err_text(code, err), 500)
-    return jsonify({"ok": True, "message": "Eliminado"})
+    return jsonify({"ok": True, "message": "Eliminado" if len(paths) == 1 else f"{len(paths)} elementos eliminados"})
+
+
+def _paths(d):
+    """Lista «paths» del JSON, normalizada y sin repetidos. → [] si no es válida."""
+    raw = d.get("paths")
+    if not isinstance(raw, list) or not 0 < len(raw) <= MAX_BATCH:
+        return []
+    out = [norm(p) for p in raw]
+    return out if all(out) and len(set(out)) == len(out) else []
+
+
+@cfiles_bp.route("/api/paste", methods=["POST"])
+@login_required
+def paste():
+    """Copiar o mover varios elementos a la carpeta `path`, dentro del mismo contenedor."""
+    if (g := _write_guard()):
+        return g
+    c, dest, d = _args()
+    mode, paths = d.get("mode"), _paths(d)
+    if not c or not dest or mode not in ("copy", "cut") or not paths:
+        return _bad("Datos inválidos")
+    if is_protected(dest) or (mode == "cut" and any(is_protected(p) for p in paths)):
+        return _bad("No se pega en carpetas del sistema ni se mueven")
+    code, _, err = _exec(c, PASTE_SCRIPT, mode, dest, *paths, timeout=1800)
+    if code != 0:
+        return _bad(_err_text(code, err), {2: 404, 4: 409}.get(code, 500))
+    verb = "movido(s)" if mode == "cut" else "copiado(s)"
+    return jsonify({"ok": True, "message": f"{len(paths)} elemento(s) {verb}"})
 
 
 @cfiles_bp.route("/api/download")

@@ -21,11 +21,25 @@
     <button class="btn btn-sm" onclick="downloadDir()">Descargar carpeta (.tar)</button>
   </div>
   <div class="small" id="where"></div>
+  {% if write_enabled %}
+  <div class="fm-tools" id="selbar" hidden>
+    <span class="small"><b id="sel-n">0</b> seleccionado(s):</span>
+    <button class="btn btn-sm" onclick="clip('copy')">Copiar</button>
+    <button class="btn btn-sm" onclick="clip('cut')">Cortar</button>
+    <button class="btn btn-sm btn-danger" onclick="deleteSel()">Eliminar</button>
+    <button class="btn btn-sm" onclick="SEL.clear(); render()">Quitar selección</button>
+  </div>
+  <div class="fm-tools" id="clipbar" hidden>
+    <span class="small" id="clip-text"></span>
+    <button class="btn btn-sm btn-primary" onclick="paste()">Pegar aquí</button>
+    <button class="btn btn-sm" onclick="CLIP = null; render()">Cancelar</button>
+  </div>
+  {% endif %}
 </div>
 
 <div class="card fm-list">
   <table class="lx fm-table" id="list">
-    <thead><tr><th>Nombre</th><th>Tamaño</th><th>Modificado</th><th>Permisos</th><th>Dueño</th><th></th></tr></thead>
+    <thead><tr>{% if write_enabled %}<th style="width:28px;"><input type="checkbox" id="sel-all" title="Seleccionar todo"></th>{% endif %}<th>Nombre</th><th>Tamaño</th><th>Modificado</th><th>Permisos</th><th>Dueño</th><th></th></tr></thead>
     <tbody><tr><td colspan="6" class="muted center">Elige un contenedor</td></tr></tbody>
   </table>
   <div class="fm-status" id="status"></div>
@@ -55,6 +69,8 @@ const API = '{{ url_for("cfiles.index") }}api/';
 const WRITE = {{ write_enabled|tojson }};
 const $ = id => document.getElementById(id);
 let CUR = { c: '', path: '/' }, ENTRIES = [], HERE = null, ED = null;
+let SEL = new Set(), CLIP = null;  // selección (rutas) y portapapeles {mode, c, paths, from}
+const COLS = WRITE ? 7 : 6;
 const fmt = n => { n = Number(n) || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(1) : n) + ' ' + u[i]; };
 const when = t => t ? new Date(t * 1000).toLocaleString() : '';
 const join = (dir, name) => (dir === '/' ? '' : dir) + '/' + name;
@@ -75,16 +91,16 @@ async function loadContainers() {
 }
 $('ctr').addEventListener('change', () => { if ($('ctr').value) go('/'); });
 
-function go(path) { CUR = { c: $('ctr').value, path }; history.replaceState(null, '', '?' + q(CUR)); load(); }
+function go(path) { SEL.clear(); CUR = { c: $('ctr').value, path }; history.replaceState(null, '', '?' + q(CUR)); load(); }
 function goUp() { if (CUR.path !== '/') go(CUR.path.replace(/\/[^/]+$/, '') || '/'); }
 
 async function load() {
   if (!CUR.c) return;
   const tb = $('list').tBodies[0];
-  tb.innerHTML = '<tr><td colspan="6" class="muted center">Cargando…</td></tr>';
+  tb.innerHTML = `<tr><td colspan="${COLS}" class="muted center">Cargando…</td></tr>`;
   const d = await getJSON(API + 'ls?' + q(CUR));
   renderCrumbs();
-  if (!d.ok) { tb.innerHTML = `<tr><td colspan="6" class="muted center">${escapeHtml(d.error)}</td></tr>`; $('where').innerHTML = ''; return; }
+  if (!d.ok) { tb.innerHTML = `<tr><td colspan="${COLS}" class="muted center">${escapeHtml(d.error)}</td></tr>`; $('where').innerHTML = ''; return; }
   ENTRIES = d.entries; HERE = d.here;
   $('where').innerHTML = d.here
     ? `<span class="pill ok">volumen</span> Esta carpeta está en <b class="mono">${escapeHtml(d.here.name || d.here.dest)}</b> (${escapeHtml(d.here.type)}): lo que cambies aquí se conserva.`
@@ -97,6 +113,14 @@ async function load() {
 function render() {
   const f = $('filter').value.toLowerCase();
   const rows = ENTRIES.filter(e => !f || e.name.toLowerCase().includes(f));
+  SEL = new Set([...SEL].filter(p => ENTRIES.some(e => join(CUR.path, e.name) === p)));
+  if (WRITE) {
+    $('selbar').hidden = !SEL.size; $('sel-n').textContent = SEL.size;
+    $('clipbar').hidden = !CLIP;
+    if (CLIP) $('clip-text').textContent = `${CLIP.paths.length} elemento(s) para ${CLIP.mode === 'cut' ? 'mover' : 'copiar'} desde ${CLIP.from}` +
+      (CLIP.c !== CUR.c ? ` (en ${CLIP.c}: solo se pega en ese mismo contenedor)` : '');
+    $('sel-all').checked = rows.length > 0 && rows.every(e => SEL.has(join(CUR.path, e.name)));
+  }
   $('list').tBodies[0].innerHTML = rows.map(e => {
     const icon = e.is_dir ? '📁' : e.kind === 'link' ? '🔗' : '📄';
     const path = join(CUR.path, e.name);
@@ -108,14 +132,55 @@ function render() {
       WRITE ? `<button class="btn btn-sm btn-danger" onclick="deleteItem(${jsArg(path)}, ${jsArg(e.name)})">Eliminar</button>` : '',
     ].join(' ');
     return `<tr ${e.is_dir ? `ondblclick="go(${jsArg(path)})"` : `ondblclick="openFile(${jsArg(path)})"`}>
+      ${WRITE ? `<td><input type="checkbox" data-sel="${escapeHtml(path)}" ${SEL.has(path) ? 'checked' : ''}></td>` : ''}
       <td><span class="fm-name">${icon} ${e.is_dir ? `<a href="#" onclick="go(${jsArg(path)});return false">${escapeHtml(e.name)}</a>` : escapeHtml(e.name)}
         ${e.volume ? `<span class="pill ok small" title="${escapeHtml(e.volume)}">volumen</span>` : ''}</span></td>
       <td>${e.is_dir ? '' : fmt(e.size)}</td><td class="small">${when(e.mtime)}</td>
       <td class="mono">${escapeHtml(e.mode)}</td><td class="mono small">${escapeHtml(e.user)}:${escapeHtml(e.group)}</td>
       <td style="white-space:nowrap; text-align:right;">${acts}</td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="muted center">Carpeta vacía</td></tr>';
+  }).join('') || `<tr><td colspan="${COLS}" class="muted center">Carpeta vacía</td></tr>`;
 }
 $('filter').addEventListener('input', render);
+if (WRITE) {
+  $('list').addEventListener('change', e => {
+    const p = e.target.dataset && e.target.dataset.sel;
+    if (p) { e.target.checked ? SEL.add(p) : SEL.delete(p); render(); }
+  });
+  $('sel-all').addEventListener('change', e => {
+    const f = $('filter').value.toLowerCase();
+    ENTRIES.filter(x => !f || x.name.toLowerCase().includes(f)).forEach(x => e.target.checked ? SEL.add(join(CUR.path, x.name)) : SEL.delete(join(CUR.path, x.name)));
+    render();
+  });
+}
+function clip(mode) {
+  if (!SEL.size) return;
+  CLIP = { mode, c: CUR.c, paths: [...SEL], from: CUR.path };
+  SEL.clear(); render();
+  ui.toast(`${CLIP.paths.length} elemento(s) ${mode === 'cut' ? 'cortado(s)' : 'copiado(s)'}. Ve a otra carpeta y pulsa «Pegar aquí».`, 'info', 3000);
+}
+async function paste() {
+  if (!CLIP) return;
+  if (CLIP.c !== CUR.c) return ui.alert(`Lo copiado es de ${CLIP.c}. Vuelve a ese contenedor para pegarlo, o descárgalo y súbelo aquí.`, { title: 'Otro contenedor', icon: 'info' });
+  if (CLIP.from === CUR.path) return ui.alert('Ya está en esta carpeta: ve a otra carpeta para pegar.', { title: 'Pegar', icon: 'info' });
+  ui.toast(CLIP.mode === 'cut' ? 'Moviendo…' : 'Copiando…', 'info');
+  const d = await postJSON(API + 'paste', { c: CUR.c, path: CUR.path, mode: CLIP.mode, paths: CLIP.paths });
+  if (d.ok && CLIP.mode === 'cut') CLIP = null;
+  load();
+  if (!d.ok) return ui.alert(d.error, { title: 'No se pegó', icon: 'error' });
+  ui.toast(d.message);
+}
+async function deleteSel() {
+  const paths = [...SEL];
+  if (!paths.length) return;
+  const names = paths.map(p => p.split('/').pop());
+  if (!await ui.confirm(`Se eliminarán ${paths.length} elemento(s) de ${CUR.path} dentro de ${CUR.c}, con todo su contenido si son carpetas: ` +
+      names.slice(0, 15).join(', ') + (names.length > 15 ? ` y ${names.length - 15} más` : '') + '. No se puede deshacer.',
+      { title: 'Eliminar', danger: true, typed: 'ELIMINAR', confirmText: 'Eliminar' })) return;
+  const d = await postJSON(API + 'delete', { c: CUR.c, paths });
+  SEL.clear(); load();
+  if (!d.ok) return ui.alert(d.error, { title: 'No se eliminó', icon: 'error' });
+  ui.toast(d.message);
+}
 
 function renderCrumbs() {
   let acc = '';

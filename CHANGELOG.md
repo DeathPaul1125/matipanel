@@ -2,6 +2,13 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.21.0] - 2026-12-08
+
+### Añadido
+- Archivos de contenedores: **selección múltiple** con casillas, y con lo seleccionado:
+  - **Copiar** / **Cortar** y **Pegar aquí** en otra carpeta del mismo contenedor. Copiar conserva dueño y permisos. No pisa nada: si en el destino ya existe un nombre, no pega y lo dice. Tampoco deja pegar una carpeta dentro de sí misma.
+  - **Eliminar por lotes**, con una sola confirmación.
+
 ## [0.20.9] - 2026-12-08
 
 ### Corregido
