@@ -2,6 +2,15 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.5] - 2026-12-08
+
+### Corregido
+- Archivos de contenedores → **Subir**:
+  - los errores ya no se muestran como «SyntaxError: … `<!doctype` … is not valid JSON»: el aviso dice la causa real (por ejemplo, falta de espacio en el servidor) y queda en el registro del panel;
+  - los archivos subidos quedan con el **dueño de la carpeta** (`www-data` en las apps), como se pretendía. Antes quedaban como `root` y la app no podía modificarlos ni borrarlos;
+  - la lista se recarga también tras un error, para ver lo que sí se subió;
+  - aviso antes de subir a una carpeta que no es un volumen, porque se perdería en el siguiente despliegue.
+
 ## [0.20.4] - 2026-12-01
 
 ### Mejorado

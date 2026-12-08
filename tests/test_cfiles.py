@@ -75,4 +75,34 @@ assert r.status_code == 400 and "sistema" in r.get_json()["error"]
 r = c.post("/archivos-contenedores/api/create", json={"c": "matipanel-rrhh-app_blue-1", "path": "/tmp", "name": "../x"})
 assert r.status_code == 400
 assert c.get("/archivos-contenedores/").status_code == 200
+
+# Subida: docker cp -a (dueño de la carpeta, no root) y siempre JSON aunque algo reviente
+import io, tarfile
+sent = {}
+
+
+def fake_up(cmd, **kw):
+    calls.append(cmd)
+    if cmd[:3] == ["docker", "cp", "-a"]:
+        sent["tar"] = kw["stdin"].read()
+        return R(0, b"", b"")
+    return R(0, b"33:33\n")  # stat -c %u:%g de la carpeta (www-data)
+
+
+CF.subprocess.run = fake_up
+UP = "/archivos-contenedores/api/upload"
+form = lambda: {"c": "matipanel-rrhh-app_blue-1", "path": "/var/www/html/storage/app", "files": (io.BytesIO(b"hola"), "acta ñ.pdf")}
+r = c.post(UP, data=form(), content_type="multipart/form-data")
+assert r.get_json()["ok"], r.get_data()
+assert calls[-1] == ["docker", "cp", "-a", "-", "matipanel-rrhh-app_blue-1:/var/www/html/storage/app"], calls[-1]
+m = tarfile.open(fileobj=io.BytesIO(sent["tar"])).getmembers()[0]
+assert (m.name, m.uid, m.gid, m.size) == ("acta ñ.pdf", 33, 33, 4)
+real_tar = CF.tarfile.open
+CF.tarfile.open = lambda *a, **k: (_ for _ in ()).throw(OSError(28, "No space left on device"))
+r = c.post(UP, data=form(), content_type="multipart/form-data")
+assert r.status_code == 507 and "espacio" in r.get_json()["error"], r.get_data()
+CF.tarfile.open = lambda *a, **k: (_ for _ in ()).throw(ValueError("rompió"))
+r = c.post(UP, data=form(), content_type="multipart/form-data")
+assert r.status_code == 500 and r.get_json()["error"] == "ValueError: rompió"
+CF.tarfile.open = real_tar
 print("cfiles ok")

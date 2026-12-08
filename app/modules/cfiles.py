@@ -8,7 +8,9 @@ Las rutas van siempre como argumento ("$1"), nunca dentro del texto del script. 
 se valida contra los que están en marcha. Necesita `sh` y `stat` en la imagen (Debian, Alpine/busybox,
 serversideup, mariadb, postgres…); en imágenes distroless lo dice y no lista nada.
 """
+import errno
 import json
+import logging
 import os
 import posixpath
 import subprocess
@@ -332,24 +334,28 @@ def upload():
     except ValueError:
         uid = gid = 0
     names = []
-    with tempfile.TemporaryFile() as tmp:
-        with tarfile.open(fileobj=tmp, mode="w") as tar:
-            for f in files:
-                name = posixpath.basename((f.filename or "").replace("\\", "/"))
-                if not name or name in (".", "..") or any(x in name for x in "\x00\n\r"):
-                    return _bad(f"Nombre de archivo inválido: {f.filename!r}")
-                f.stream.seek(0, os.SEEK_END)
-                size = f.stream.tell()
-                f.stream.seek(0)
-                info = tarfile.TarInfo(name)
-                info.size, info.mode, info.uid, info.gid, info.mtime = size, 0o644, uid, gid, int(time.time())
-                tar.addfile(info, f.stream)
-                names.append(name)
-        tmp.seek(0)
-        try:
-            r = subprocess.run(["docker", "cp", "-", f"{c}:{path}"], stdin=tmp, capture_output=True, timeout=600)
-        except (OSError, subprocess.SubprocessError) as e:
-            return _bad(str(e), 500)
+    try:
+        with tempfile.TemporaryFile() as tmp:
+            with tarfile.open(fileobj=tmp, mode="w") as tar:
+                for f in files:
+                    name = posixpath.basename((f.filename or "").replace("\\", "/"))
+                    if not name or name in (".", "..") or any(x in name for x in "\x00\n\r"):
+                        return _bad(f"Nombre de archivo inválido: {f.filename!r}")
+                    f.stream.seek(0, os.SEEK_END)
+                    size = f.stream.tell()
+                    f.stream.seek(0)
+                    info = tarfile.TarInfo(name)
+                    info.size, info.mode, info.uid, info.gid, info.mtime = size, 0o644, uid, gid, int(time.time())
+                    tar.addfile(info, f.stream)
+                    names.append(name)
+            tmp.seek(0)
+            # -a: respeta el uid/gid del tar (el dueño de la carpeta); sin él, docker cp deja todo como root:root
+            r = subprocess.run(["docker", "cp", "-a", "-", f"{c}:{path}"], stdin=tmp, capture_output=True, timeout=600)
+    except Exception as e:  # siempre JSON: la pantalla muestra la causa, no «<!doctype … is not valid JSON»
+        logging.exception("Subida a %s:%s", c, path)
+        if isinstance(e, OSError) and e.errno == errno.ENOSPC:
+            return _bad("No hay espacio en el disco del servidor (/tmp) para preparar la subida", 507)
+        return _bad(f"{type(e).__name__}: {e}", 500)
     if r.returncode != 0:
         return _bad(r.stderr.decode(errors="replace").strip()[-500:] or "docker cp falló", 500)
     return jsonify({"ok": True, "message": f"{len(names)} archivo(s) subido(s)", "names": names})

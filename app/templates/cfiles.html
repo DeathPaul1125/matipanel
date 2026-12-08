@@ -54,7 +54,7 @@
 const API = '{{ url_for("cfiles.index") }}api/';
 const WRITE = {{ write_enabled|tojson }};
 const $ = id => document.getElementById(id);
-let CUR = { c: '', path: '/' }, ENTRIES = [], ED = null;
+let CUR = { c: '', path: '/' }, ENTRIES = [], HERE = null, ED = null;
 const fmt = n => { n = Number(n) || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(1) : n) + ' ' + u[i]; };
 const when = t => t ? new Date(t * 1000).toLocaleString() : '';
 const join = (dir, name) => (dir === '/' ? '' : dir) + '/' + name;
@@ -85,7 +85,7 @@ async function load() {
   const d = await getJSON(API + 'ls?' + q(CUR));
   renderCrumbs();
   if (!d.ok) { tb.innerHTML = `<tr><td colspan="6" class="muted center">${escapeHtml(d.error)}</td></tr>`; $('where').innerHTML = ''; return; }
-  ENTRIES = d.entries;
+  ENTRIES = d.entries; HERE = d.here;
   $('where').innerHTML = d.here
     ? `<span class="pill ok">volumen</span> Esta carpeta está en <b class="mono">${escapeHtml(d.here.name || d.here.dest)}</b> (${escapeHtml(d.here.type)}): lo que cambies aquí se conserva.`
     : `<span class="pill warn">temporal</span> Esta carpeta es de la imagen: lo que cambies aquí <b>se pierde</b> al volver a desplegar o recrear el contenedor.`
@@ -188,14 +188,22 @@ async function upload(files) {
   if (!files || !files.length) return;
   const clash = [...files].filter(f => ENTRIES.some(e => e.name === f.name)).map(f => f.name);
   if (clash.length && !await ui.confirm(`Ya existen y se reemplazarán: ${clash.join(', ')}`, { title: 'Subir', danger: true, confirmText: 'Reemplazar' })) { $('up').value = ''; return; }
+  if (!HERE && !await ui.confirm('Esta carpeta no está en un volumen: lo que subas aquí se pierde al volver a desplegar la app o recrear el contenedor. ' +
+      'Para archivos que deben conservarse, súbelos dentro de storage/ (por ejemplo storage/app/public).', { title: 'Subir', confirmText: 'Subir de todos modos' })) { $('up').value = ''; return; }
   const fd = new FormData(); fd.append('c', CUR.c); fd.append('path', CUR.path);
   [...files].forEach(f => fd.append('files', f));
   ui.toast('Subiendo…', 'info');
   let d;
-  try { d = await (await fetch(API + 'upload', { method: 'POST', body: fd })).json(); } catch (e) { d = { ok: false, error: String(e) }; }
+  try {
+    const r = await fetch(API + 'upload', { method: 'POST', body: fd }), t = await r.text();
+    try { d = JSON.parse(t); } catch (e) {
+      d = { ok: false, error: `El servidor respondió HTTP ${r.status}` + (r.status === 413 ? ': el archivo es demasiado grande.' : '. Revisa el registro del panel: journalctl -u matipanel -n 50') };
+    }
+  } catch (e) { d = { ok: false, error: String(e) }; }
   $('up').value = '';
+  load();  // también tras un error: muestra lo que sí llegó
   if (!d.ok) return ui.alert(d.error, { title: 'No se subió', icon: 'error' });
-  ui.toast(d.message); load();
+  ui.toast(d.message);
 }
 function downloadDir() { if (CUR.c) location.href = API + 'download?' + q({ c: CUR.c, path: CUR.path, dir: '1' }); }
 

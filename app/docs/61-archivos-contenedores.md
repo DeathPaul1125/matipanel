@@ -21,7 +21,7 @@ Un contenedor se crea desde una imagen, y **en cada despliegue se crea uno nuevo
 - Las carpetas marcadas como **volumen** (por ejemplo `/var/www/html/storage` en las apps de Laravel, o los datos de la base) **se conservan**.
 - Todo lo demás (el código en `/var/www/html/app`, `config`, `vendor`…) es de la imagen: **lo que cambies ahí se pierde** en el próximo despliegue o al recrear el contenedor. Sirve para probar algo rápido; el cambio de verdad va en el repositorio.
 
-Arriba de la lista, el panel dice si la carpeta actual es **volumen** o **temporal**, y enlaza a las carpetas persistentes del contenedor.
+Arriba de la lista, el panel dice si la carpeta actual es **volumen** o **temporal**, y enlaza a las carpetas persistentes del contenedor. Si vas a **subir** a una carpeta temporal, el panel te avisa antes.
 
 ## Seguridad
 
@@ -39,7 +39,15 @@ Hay imágenes mínimas (*distroless*) que no traen ni `sh`: no se pueden explora
 
 ### Subí un archivo y la app no lo ve
 
-Revisa que lo hayas subido dentro de una carpeta que la app usa. En Laravel, lo público va en `storage/app/public`, y necesita el enlace `public/storage` (`php artisan storage:link`, que el panel ya ejecuta al arrancar).
+Revisa estas tres cosas:
+
+- **La carpeta:** sube dentro de una que la app use. En Laravel, lo público va en `storage/app/public` y se ve por el enlace `public/storage` (`php artisan storage:link`, que el panel ya ejecuta al arrancar).
+- **Que sea un volumen:** si la subiste a una carpeta **temporal**, desaparece en el siguiente despliegue.
+- **El dueño:** desde la versión 0.20.5, lo subido queda con el dueño de la carpeta (`www-data`). Los archivos subidos antes quedaron como `root` y la app no puede modificarlos ni borrarlos. Corrígelos desde la [Terminal](29-terminal.md#abrir-una-terminal-dentro-de-un-contenedor) del contenedor con `chown -R www-data:www-data /var/www/html/storage`.
+
+### Al subir dice «El servidor respondió HTTP 500» u otro error
+
+El aviso muestra la causa. Si no basta, revisa el registro del panel con `sudo journalctl -u matipanel -n 50`. Si dice que no hay espacio, libera espacio en el disco del servidor ([Discos](15-discos.md)): la subida se prepara en `/tmp` antes de copiarse al contenedor.
 
 ## Ver también
 
