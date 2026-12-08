@@ -31,6 +31,15 @@ assert list(e) == ["public", "storage", ".env", "con | barra", "roto"], list(e) 
 assert e["storage"]["kind"] == "dir" and e["storage"]["is_dir"] and e[".env"]["kind"] == "file" and e[".env"]["size"] == 120
 assert e["public"]["kind"] == "link" and e["public"]["is_dir"] and not e["roto"]["is_dir"] and e["con | barra"]["kind"] == "file"
 
+# El script real con un sh de verdad: los ARCHIVOS también salen (con «printf "-|"» solo salían las carpetas)
+import shutil, subprocess, tempfile
+if shutil.which("sh"):
+    with tempfile.TemporaryDirectory() as td:
+        os.mkdir(td + "/sub"); open(td + "/a b.zip", "w").write("x"); open(td + "/.oculto", "w").write("y")
+        r = subprocess.run(["sh", "-c", CF.LS_SCRIPT, "sh", td.replace(os.sep, "/")], capture_output=True, text=True)
+        got = {x["name"]: x for x in CF.parse_ls(r.stdout)}
+        assert set(got) == {"sub", "a b.zip", ".oculto"} and got["a b.zip"]["size"] == 1 and got["sub"]["is_dir"], (r.stdout, r.stderr)
+
 # Montajes: el más específico gana
 mounts = CF.parse_mounts('[{"Type":"volume","Name":"matipanel-rrhh_storage","Destination":"/var/www/html/storage","RW":true},'
                          '{"Type":"bind","Source":"/var/lib/matipanel/apps/rrhh/x","Destination":"/var/www/html/storage/app/x"}]')

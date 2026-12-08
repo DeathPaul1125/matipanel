@@ -33,7 +33,7 @@ MAX_LS = 20_000
 MAX_UPLOAD = 1024 * 1024 * 1024  # igual que Archivos (MAX_CONTENT_LENGTH)
 LS_SCRIPT = ('cd -- "$1" 2>/dev/null || { echo "MPERR:La carpeta no existe" >&2; exit 2; }; '
              'for f in * .[!.]* ..?*; do [ -e "$f" ] || [ -L "$f" ] || continue; '
-             'if [ -d "$f" ]; then printf "d|"; else printf "-|"; fi; '
+             'if [ -d "$f" ]; then printf "d|"; else printf "f|"; fi; '  # no «-|»: printf lo toma por una opción
              "stat -c '%F|%s|%Y|%a|%U|%G|%n' -- \"$f\"; done | head -n " + str(MAX_LS + 1))
 READ_SCRIPT = ('[ -f "$1" ] || { echo "MPERR:No es un archivo" >&2; exit 2; }; '
                "stat -c '%Y-%s' -- \"$1\"; head -c " + str(MAX_EDIT + 1) + ' -- "$1"')

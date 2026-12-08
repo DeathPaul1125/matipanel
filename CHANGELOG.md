@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.9] - 2026-12-08
+
+### Corregido
+- Archivos de contenedores: la lista mostraba **solo las carpetas**, nunca los archivos. El script marcaba cada archivo con `printf "-|"`, y `sh` toma un formato que empieza con guion por una opción. Por eso los archivos subidos «no aparecían» aunque estaban en el contenedor. Ahora se listan todos, y una prueba con un `sh` real lo comprueba.
+
 ## [0.20.8] - 2026-12-08
 
 ### Corregido
