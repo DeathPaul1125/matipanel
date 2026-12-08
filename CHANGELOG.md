@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.6] - 2026-12-08
+
+### Mejorado
+- Archivos de contenedores → **Subir**: el límite pasa de 100 MB a **1 GB por subida**, igual que en Archivos, para subir ZIP grandes. La subida se prepara en `/var/tmp`, que está en disco, y no en `/tmp`, que en Debian 13 está en RAM.
+
 ## [0.20.5] - 2026-12-08
 
 ### Corregido

@@ -197,7 +197,7 @@ async function upload(files) {
   try {
     const r = await fetch(API + 'upload', { method: 'POST', body: fd }), t = await r.text();
     try { d = JSON.parse(t); } catch (e) {
-      d = { ok: false, error: `El servidor respondió HTTP ${r.status}` + (r.status === 413 ? ': el archivo es demasiado grande.' : '. Revisa el registro del panel: journalctl -u matipanel -n 50') };
+      d = { ok: false, error: `El servidor respondió HTTP ${r.status}` + (r.status === 413 ? ': la subida supera 1 GB; divídela en partes.' : '. Revisa el registro del panel: journalctl -u matipanel -n 50') };
     }
   } catch (e) { d = { ok: false, error: String(e) }; }
   $('up').value = '';

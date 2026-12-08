@@ -10,7 +10,7 @@ Es como [Archivos](26-archivos.md), pero **dentro de un contenedor**: el de una 
    - **Abrir** lo muestra en el editor; con **Guardar** o Ctrl+S se guarda.
    - **Descargar** baja el archivo. En una carpeta, la baja como `.tar`.
    - **Renombrar** y **Eliminar**. Eliminar pide escribir el nombre.
-4. **Nueva carpeta**, **Nuevo archivo** y **Subir** trabajan en la carpeta actual. Lo nuevo queda con el **mismo dueño que la carpeta**, normalmente `www-data` en las apps, para que la app pueda leerlo y escribirlo.
+4. **Nueva carpeta**, **Nuevo archivo** y **Subir** trabajan en la carpeta actual. Se pueden subir hasta **1 GB por subida** (la suma de los archivos elegidos). Lo nuevo queda con el **mismo dueño que la carpeta**, normalmente `www-data` en las apps, para que la app pueda leerlo y escribirlo.
 
 El editor abre archivos de texto de hasta 2 MB. Los binarios y los más grandes se descargan. Si el archivo cambió mientras lo editabas, por ejemplo porque la app escribió un log, **Guardar** avisa en lugar de pisar el cambio.
 
@@ -47,7 +47,7 @@ Revisa estas tres cosas:
 
 ### Al subir dice «El servidor respondió HTTP 500» u otro error
 
-El aviso muestra la causa. Si no basta, revisa el registro del panel con `sudo journalctl -u matipanel -n 50`. Si dice que no hay espacio, libera espacio en el disco del servidor ([Discos](15-discos.md)): la subida se prepara en `/tmp` antes de copiarse al contenedor.
+El aviso muestra la causa. Si no basta, revisa el registro del panel con `sudo journalctl -u matipanel -n 50`. Si dice que no hay espacio, libera espacio en el disco del servidor ([Discos](15-discos.md)): la subida pasa por `/tmp` y `/var/tmp` antes de copiarse al contenedor, así que necesitas libre al menos el doble de lo que subes.
 
 ## Ver también
 

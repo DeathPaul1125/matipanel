@@ -28,7 +28,7 @@ cfiles_bp = Blueprint("cfiles", __name__)
 
 MAX_EDIT = 2 * 1024 * 1024
 MAX_LS = 20_000
-MAX_UPLOAD = 100 * 1024 * 1024
+MAX_UPLOAD = 1024 * 1024 * 1024  # igual que Archivos (MAX_CONTENT_LENGTH)
 LS_SCRIPT = ('cd -- "$1" 2>/dev/null || { echo "MPERR:La carpeta no existe" >&2; exit 2; }; '
              'for f in * .[!.]* ..?*; do [ -e "$f" ] || [ -L "$f" ] || continue; '
              'if [ -d "$f" ]; then printf "d|"; else printf "-|"; fi; '
@@ -321,7 +321,7 @@ def upload():
     if (g := _write_guard()):
         return g
     if (request.content_length or 0) > MAX_UPLOAD:
-        return _bad("La subida supera 100 MB", 413)
+        return _bad("La subida supera 1 GB (la suma de los archivos): divídela en partes", 413)
     c, path = _container(request.form.get("c")), norm(request.form.get("path"))
     files = request.files.getlist("files")
     if not c or not path or not files:
@@ -335,7 +335,8 @@ def upload():
         uid = gid = 0
     names = []
     try:
-        with tempfile.TemporaryFile() as tmp:
+        # /var/tmp (disco): en Debian 13 /tmp es tmpfs, en RAM, y Werkzeug ya guardó ahí la subida
+        with tempfile.TemporaryFile(dir="/var/tmp" if os.path.isdir("/var/tmp") else None) as tmp:
             with tarfile.open(fileobj=tmp, mode="w") as tar:
                 for f in files:
                     name = posixpath.basename((f.filename or "").replace("\\", "/"))
@@ -354,7 +355,7 @@ def upload():
     except Exception as e:  # siempre JSON: la pantalla muestra la causa, no «<!doctype … is not valid JSON»
         logging.exception("Subida a %s:%s", c, path)
         if isinstance(e, OSError) and e.errno == errno.ENOSPC:
-            return _bad("No hay espacio en el disco del servidor (/tmp) para preparar la subida", 507)
+            return _bad("No hay espacio en el disco del servidor (/tmp o /var/tmp) para preparar la subida", 507)
         return _bad(f"{type(e).__name__}: {e}", 500)
     if r.returncode != 0:
         return _bad(r.stderr.decode(errors="replace").strip()[-500:] or "docker cp falló", 500)
