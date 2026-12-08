@@ -40,6 +40,20 @@ WRITE_SCRIPT = ("v=$(stat -c '%Y-%s' -- \"$1\" 2>/dev/null); "
                 'if [ "$v" != "$2" ]; then echo "MPERR:CHANGED" >&2; exit 3; fi; cat > "$1"')
 CREATE_SCRIPT = ('[ -e "$1" ] && { echo "MPERR:Ya existe" >&2; exit 4; }; '
                  'if [ "$2" = dir ]; then mkdir -- "$1"; else : > "$1"; fi && chown ' + OWNER + ' -- "$1"')
+# .zip → carpeta nueva, con lo que haya en la imagen: unzip (Debian, busybox), bsdtar, PHP (ZipArchive) o Python.
+# Todos descartan rutas «../» del zip. Lo extraído queda con el dueño de la carpeta donde está el zip.
+UNZIP_SCRIPT = ('[ -f "$1" ] || { echo "MPERR:No es un archivo" >&2; exit 2; }; '
+                '[ -e "$2" ] && { echo "MPERR:Ya existe un elemento con ese nombre" >&2; exit 4; }; '
+                'o="$(stat -c %u:%g -- "$(dirname -- "$1")")"; mkdir -- "$2" || exit 1; '
+                'if command -v unzip >/dev/null 2>&1; then unzip -o -q "$1" -d "$2"; '
+                'elif command -v bsdtar >/dev/null 2>&1; then bsdtar -xf "$1" -C "$2"; '
+                "elif command -v php >/dev/null 2>&1; then php -r '$z = new ZipArchive; "
+                "if ($z->open($argv[1]) !== true) { fwrite(STDERR, \"MPERR:No es un ZIP válido\"); exit(3); } "
+                "exit($z->extractTo($argv[2]) ? 0 : 4);' \"$1\" \"$2\"; "
+                "elif command -v python3 >/dev/null 2>&1; then python3 -c 'import sys, zipfile; "
+                "zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \"$1\" \"$2\"; "
+                'else rmdir -- "$2"; echo "MPERR:Este contenedor no tiene unzip, bsdtar, PHP ni Python para descomprimir" >&2; exit 5; fi; '
+                'r=$?; chown -R "$o" -- "$2"; exit $r')
 RENAME_SCRIPT = '[ -e "$2" ] && { echo "MPERR:Ya existe un elemento con ese nombre" >&2; exit 4; }; mv -- "$1" "$2"'
 
 
@@ -247,6 +261,24 @@ def rename():
     if code != 0:
         return _bad(_err_text(code, err), 409 if code == 4 else 500)
     return jsonify({"ok": True, "message": "Renombrado"})
+
+
+@cfiles_bp.route("/api/unzip", methods=["POST"])
+@login_required
+def unzip():
+    if (g := _write_guard()):
+        return g
+    c, path, d = _args()
+    name = str(d.get("name") or "").strip()
+    if not c or not path or not name or "/" in name or name in (".", "..") or any(x in name for x in "\x00\n\r"):
+        return _bad("Datos inválidos")
+    dest = posixpath.join(posixpath.dirname(path), name)
+    if is_protected(dest):
+        return _bad("Datos inválidos")
+    code, _, err = _exec(c, UNZIP_SCRIPT, path, dest, timeout=1800)
+    if code != 0:
+        return _bad(_err_text(code, err), {2: 404, 4: 409}.get(code, 500))
+    return jsonify({"ok": True, "message": f"Descomprimido en {name}", "path": dest})
 
 
 @cfiles_bp.route("/api/delete", methods=["POST"])

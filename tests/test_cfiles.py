@@ -105,4 +105,13 @@ CF.tarfile.open = lambda *a, **k: (_ for _ in ()).throw(ValueError("rompió"))
 r = c.post(UP, data=form(), content_type="multipart/form-data")
 assert r.status_code == 500 and r.get_json()["error"] == "ValueError: rompió"
 CF.tarfile.open = real_tar
+
+# Descomprimir: rutas como argumentos, carpeta nueva junto al zip, nombres raros rechazados
+CF.subprocess.run = fake_run
+r = c.post("/archivos-contenedores/api/unzip", json={"c": "matipanel-rrhh-app_blue-1", "path": "/var/www/html/storage/app/a.zip", "name": "a"})
+assert r.get_json()["path"] == "/var/www/html/storage/app/a", r.get_json()
+assert calls[-1][-2:] == ["/var/www/html/storage/app/a.zip", "/var/www/html/storage/app/a"] and "unzip -o -q" in calls[-1][-4]
+for bad in ("../x", "", "a/b", ".."):
+    assert c.post("/archivos-contenedores/api/unzip", json={"c": "matipanel-rrhh-app_blue-1", "path": "/x.zip", "name": bad}).status_code == 400
+assert c.post("/archivos-contenedores/api/unzip", json={"c": "matipanel-rrhh-app_blue-1", "path": "/x.zip", "name": "etc"}).status_code == 400
 print("cfiles ok")

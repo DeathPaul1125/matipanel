@@ -2,6 +2,11 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.20.7] - 2026-12-08
+
+### Añadido
+- Archivos de contenedores: **Descomprimir** en los `.zip`. Los extrae en una carpeta nueva junto al ZIP y con el dueño de la carpeta (`www-data` en las apps). Usa `unzip`, `bsdtar`, PHP (ZipArchive) o Python, lo que tenga el contenedor. Las rutas `../` dentro del ZIP no salen de la carpeta.
+
 ## [0.20.6] - 2026-12-08
 
 ### Mejorado

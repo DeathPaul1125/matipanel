@@ -10,7 +10,8 @@ Es como [Archivos](26-archivos.md), pero **dentro de un contenedor**: el de una 
    - **Abrir** lo muestra en el editor; con **Guardar** o Ctrl+S se guarda.
    - **Descargar** baja el archivo. En una carpeta, la baja como `.tar`.
    - **Renombrar** y **Eliminar**. Eliminar pide escribir el nombre.
-4. **Nueva carpeta**, **Nuevo archivo** y **Subir** trabajan en la carpeta actual. Se pueden subir hasta **1 GB por subida** (la suma de los archivos elegidos). Lo nuevo queda con el **mismo dueño que la carpeta**, normalmente `www-data` en las apps, para que la app pueda leerlo y escribirlo.
+4. **Nueva carpeta**, **Nuevo archivo** y **Subir** trabajan en la carpeta actual. Se pueden subir hasta **1 GB por subida** (la suma de los archivos elegidos).
+5. **Descomprimir** (en los `.zip`): extrae el ZIP en una **carpeta nueva** junto a él (por defecto, con el nombre del ZIP). Lo extraído queda con el dueño de la carpeta. Usa lo que tenga el contenedor: `unzip`, `bsdtar`, PHP o Python; las apps de Despliegues tienen PHP, así que siempre funciona en ellas. Al terminar puedes borrar el `.zip`. Lo nuevo queda con el **mismo dueño que la carpeta**, normalmente `www-data` en las apps, para que la app pueda leerlo y escribirlo.
 
 El editor abre archivos de texto de hasta 2 MB. Los binarios y los más grandes se descargan. Si el archivo cambió mientras lo editabas, por ejemplo porque la app escribió un log, **Guardar** avisa en lugar de pisar el cambio.
 

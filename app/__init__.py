@@ -2,7 +2,7 @@
 
 Dedicado a Matías Aceituno, la inspiración de este proyecto. 💙
 """
-__version__ = "0.20.6"
+__version__ = "0.20.7"
 
 from flask import Flask, request, abort, send_from_directory
 from flask_login import LoginManager, current_user

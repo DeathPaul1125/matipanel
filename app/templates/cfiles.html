@@ -103,6 +103,7 @@ function render() {
     const acts = [
       !e.is_dir ? `<button class="btn btn-sm" onclick="openFile(${jsArg(path)})">Abrir</button>` : '',
       `<a class="btn btn-sm" href="${API}download?${escapeHtml(q({ c: CUR.c, path, dir: e.is_dir ? '1' : '0' }))}">Descargar</a>`,
+      WRITE && !e.is_dir && /\.zip$/i.test(e.name) ? `<button class="btn btn-sm" onclick="unzipItem(${jsArg(path)}, ${jsArg(e.name)})">Descomprimir</button>` : '',
       WRITE ? `<button class="btn btn-sm" onclick="renameItem(${jsArg(path)}, ${jsArg(e.name)})">Renombrar</button>` : '',
       WRITE ? `<button class="btn btn-sm btn-danger" onclick="deleteItem(${jsArg(path)}, ${jsArg(e.name)})">Eliminar</button>` : '',
     ].join(' ');
@@ -176,6 +177,17 @@ async function renameItem(path, old) {
   const d = await postJSON(API + 'rename', { c: CUR.c, path, name: name.trim() });
   if (!d.ok) return ui.alert(d.error, { title: 'No se renombró', icon: 'error' });
   ui.toast(d.message); load();
+}
+async function unzipItem(path, zip) {
+  const name = await ui.prompt('Se descomprime en una carpeta nueva, aquí mismo. Nombre de la carpeta:', { title: `Descomprimir ${zip}`,
+    value: zip.replace(/\.zip$/i, ''), confirmText: 'Descomprimir',
+    validate: s => !s.trim() || s.includes('/') ? 'Nombre inválido' : ENTRIES.some(e => e.name === s.trim()) ? 'Ya existe' : null });
+  if (!name) return;
+  ui.toast('Descomprimiendo…', 'info');
+  const d = await postJSON(API + 'unzip', { c: CUR.c, path, name: name.trim() });
+  load();
+  if (!d.ok) return ui.alert(d.error, { title: 'No se descomprimió', icon: 'error' });
+  ui.toast(d.message);
 }
 async function deleteItem(path, name) {
   if (!await ui.confirm(`Se eliminará ${path} dentro de ${CUR.c} (con todo su contenido, si es una carpeta). No se puede deshacer.`,
