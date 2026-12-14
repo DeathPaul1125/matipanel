@@ -11,22 +11,22 @@
 @font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url("../vendor/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Plex Mono"; font-weight: 500; font-display: swap; src: url("../vendor/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
 
-/* ── Tokens: tema claro (papel) ── */
+/* ── Tokens: tema claro (menta: mismo aire que el login) ── */
 :root {
   color-scheme: light;
-  --bg: #F6F5F0;
+  --bg: #F2F7F6;
   --surface: #FFFFFF;
-  --surface-2: #F1EFE8;
-  --control: #FAF9F5;
-  --border: rgba(48, 40, 20, 0.09);
-  --border-strong: rgba(48, 40, 20, 0.17);
-  --track: rgba(48, 40, 20, 0.07);
-  --text: #1B1B19;
-  --text-muted: #5E5D58;
-  --text-faint: #8A8983;
+  --surface-2: #EEF5F3;
+  --control: #F8FBFA;
+  --border: rgba(16, 52, 46, 0.09);
+  --border-strong: rgba(16, 52, 46, 0.17);
+  --track: rgba(16, 52, 46, 0.07);
+  --text: #14211E;
+  --text-muted: #52625E;
+  --text-faint: #83928E;
   --accent: #0E7C6B;
   --accent-hover: #0A6658;
-  --accent-bg: #E2F1EC;
+  --accent-bg: #DDF2EB;
   --accent-text: #08594D;
   --on-accent: #FFFFFF;
   --ok: #2E6B12;
@@ -470,120 +470,231 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 15
 .flash-info { background: var(--accent-bg); color: var(--accent-text); }
 
 /* ── Login (_login_base.html + static/js/login.js) ──
- * Dos columnas: la escena (red de servidores en canvas + terminal que se escribe sola) y el formulario.
- * En pantallas angostas la escena queda de fondo, tenue, y la marca pasa a la tarjeta. */
+ * Fondo completo: aurora (manchas de luz que derivan), cuadrícula de puntos y red animada (canvas).
+ * Encima, a la izquierda la presentación y a la derecha una tarjeta de cristal con el formulario.
+ * Colores propios del login en --lg-* para claro y oscuro; el resto sale de los tokens del panel. */
 .login-body {
-  min-height: 100vh; margin: 0;
-  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(400px, 1fr);
-  background: var(--bg);
+  --lg-bg: #F4F8F7; --lg-ink: #0F1F1B; --lg-a1: #34D399; --lg-a2: #22D3EE; --lg-a3: #60A5FA;
+  --lg-blob: 0.42; --lg-card: rgba(255, 255, 255, 0.78); --lg-card-line: rgba(15, 31, 27, 0.08);
+  --lg-shadow: 0 30px 70px -30px rgba(16, 60, 50, 0.35), 0 2px 6px rgba(16, 60, 50, 0.06);
+  min-height: 100vh; margin: 0; background: var(--lg-bg); color: var(--text); overflow-x: hidden;
 }
-.login-scene {
-  position: relative; overflow: hidden; min-height: 100vh;
-  border-right: 1px solid var(--border);
-  background:
-    radial-gradient(110% 70% at 0% 100%, var(--accent-bg), transparent 62%),
-    radial-gradient(70% 50% at 100% 0%, color-mix(in srgb, var(--accent-bg) 60%, transparent), transparent 70%),
-    var(--surface-2);
+:root[data-theme="dark"] .login-body {
+  --lg-bg: #07110F; --lg-ink: #EAF6F2; --lg-a1: #10B981; --lg-a2: #06B6D4; --lg-a3: #3B82F6;
+  --lg-blob: 0.34; --lg-card: rgba(20, 28, 26, 0.72); --lg-card-line: rgba(255, 255, 255, 0.09);
+  --lg-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
-.login-scene canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-  /* la red se desvanece bajo la marca (arriba) y bajo el título y la terminal (abajo): el texto queda limpio */
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 130px, #000 46%, transparent 64%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 130px, #000 46%, transparent 64%);
+
+/* Fondo */
+.login-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.login-aurora i {
+  position: absolute; border-radius: 50%; filter: blur(80px); opacity: var(--lg-blob);
+  will-change: transform; animation: lg-drift 22s ease-in-out infinite alternate;
 }
-@media (max-width: 860px) { .login-scene canvas { -webkit-mask-image: none; mask-image: none; } }
-.login-scene-brand { position: absolute; top: 32px; left: 40px; display: flex; align-items: center; gap: 12px; }
-.login-scene-brand .brand-icon { width: 40px; height: 40px; font-size: 20px; border-radius: 11px; box-shadow: 0 6px 18px -6px var(--accent); }
-.login-scene-name { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
-.login-scene-sub { font: 11.5px var(--mono); color: var(--text-faint); }
-.login-scene-copy { position: absolute; left: 40px; right: 40px; bottom: 168px; max-width: 470px; animation: login-rise .8s .1s cubic-bezier(.2, .8, .2, 1) both; }
-.login-scene-copy h2 { margin: 0 0 10px; font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
-.login-scene-copy p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.55; max-width: 400px; }
+.login-aurora i:nth-child(1) { width: 52vw; height: 52vw; left: -12vw; top: -18vw; background: var(--lg-a1); }
+.login-aurora i:nth-child(2) { width: 40vw; height: 40vw; left: 28vw; top: 40vh; background: var(--lg-a2); animation-duration: 27s; animation-delay: -8s; }
+.login-aurora i:nth-child(3) { width: 44vw; height: 44vw; right: -14vw; top: -10vw; background: var(--lg-a3); animation-duration: 31s; animation-delay: -15s; opacity: calc(var(--lg-blob) * .75); }
+@keyframes lg-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6vw, 4vh, 0) scale(1.12); }
+  100% { transform: translate3d(-4vw, 8vh, 0) scale(.94); }
+}
+.login-dots {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--lg-ink) 22%, transparent) 1px, transparent 1.4px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 20%, transparent 75%);
+  opacity: .5;
+}
+.login-bg canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: .75;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 42%, transparent 62%);
+  mask-image: linear-gradient(90deg, #000 0, #000 42%, transparent 62%);
+}
+
+/* Distribución */
+.login-wrap {
+  position: relative; z-index: 1; min-height: 100vh; max-width: 1240px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(380px, 440px); gap: 64px; align-items: center;
+  padding: 48px 56px;
+}
+.login-theme { position: fixed; top: 18px; right: 18px; z-index: 3; }
+.login-theme .icon-btn { background: var(--lg-card); border-color: var(--lg-card-line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* Logo con anillo de luz que gira */
+.login-logo {
+  position: relative; width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+  display: grid; place-items: center; isolation: isolate;
+}
+.login-logo::before {
+  content: ""; position: absolute; inset: -2px; border-radius: 16px; z-index: -2;
+  background: conic-gradient(from 0deg, var(--lg-a1), var(--lg-a2), var(--lg-a3), var(--lg-a1));
+  animation: lg-spin 6s linear infinite;
+}
+.login-logo::after {
+  content: ""; position: absolute; inset: 0; border-radius: 14px; z-index: -1;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent) 50%, color-mix(in srgb, var(--accent) 70%, #000));
+}
+.login-logo span { color: #fff; font-weight: 700; font-size: 22px; letter-spacing: -0.03em; text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+
+/* Presentación (izquierda) */
+.login-hero { max-width: 560px; }
+.login-hero > * { animation: lg-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.login-hero > :nth-child(2) { animation-delay: .08s; }
+.login-hero > :nth-child(3) { animation-delay: .16s; }
+.login-hero > :nth-child(4) { animation-delay: .24s; }
+.login-hero > :nth-child(5) { animation-delay: .32s; }
+.login-hero-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 44px; }
+.login-hero-name { font-weight: 650; font-size: 18px; letter-spacing: -0.015em; color: var(--lg-ink); }
+.login-hero-sub { font: 12px var(--mono); color: var(--text-muted); }
+.login-headline {
+  margin: 0 0 16px; font-size: clamp(40px, 4.6vw, 62px); line-height: 1.02; font-weight: 650; letter-spacing: -0.04em;
+  color: var(--lg-ink);
+}
+.login-headline span {
+  background: linear-gradient(100deg, var(--lg-a1) 0%, var(--lg-a2) 50%, var(--lg-a3) 100%);
+  background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: lg-shine 8s ease-in-out infinite alternate;
+}
+:root:not([data-theme="dark"]) .login-headline span {
+  background-image: linear-gradient(100deg, #059669 0%, #0891B2 50%, #2563EB 100%);
+}
+.login-lead { margin: 0 0 24px; font-size: 16.5px; line-height: 1.6; color: var(--text-muted); max-width: 440px; }
+.login-chips { list-style: none; padding: 0; margin: 0 0 34px; display: flex; flex-wrap: wrap; gap: 8px; }
+.login-chips li {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 500; color: var(--lg-ink);
+  background: var(--lg-card); border: 1px solid var(--lg-card-line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.login-chips svg { color: var(--accent-text); }
 .login-term {
-  position: absolute; left: 40px; bottom: 40px; width: min(470px, calc(100% - 80px));
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.35);
-  animation: login-rise .8s .25s cubic-bezier(.2, .8, .2, 1) both;
+  width: min(480px, 100%); border-radius: 14px; overflow: hidden;
+  background: color-mix(in srgb, #0B1512 88%, transparent); border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 24px 50px -24px rgba(6, 40, 32, .55);
 }
-.login-term-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); font: 11px var(--mono); color: var(--text-faint); }
-.login-term-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); }
-.login-term-bar i:first-child { background: color-mix(in srgb, var(--err) 55%, transparent); }
-.login-term-bar i:nth-child(2) { background: color-mix(in srgb, var(--warn) 55%, transparent); }
-.login-term-bar i:nth-child(3) { background: color-mix(in srgb, var(--accent) 60%, transparent); }
+.login-term-bar { display: flex; align-items: center; gap: 6px; padding: 9px 13px; border-bottom: 1px solid rgba(255, 255, 255, .07); font: 11px var(--mono); color: #7C918B; }
+.login-term-bar i { width: 10px; height: 10px; border-radius: 50%; }
+.login-term-bar i:nth-child(1) { background: #FF5F57; }
+.login-term-bar i:nth-child(2) { background: #FEBC2E; }
+.login-term-bar i:nth-child(3) { background: #28C840; }
 .login-term-bar span { margin-left: 8px; }
-.login-term-line { padding: 13px 15px; font: 12.5px/1.5 var(--mono); min-height: 46px; white-space: nowrap; overflow: hidden; }
+.login-term-line { padding: 14px 16px; font: 13px/1.5 var(--mono); color: #DDEBE7; min-height: 48px; white-space: nowrap; overflow: hidden; }
+.login-term-line [data-term] .ok { color: #5EEAD4; }
 [data-term] .ok { color: var(--accent-text); }
 .login-cursor {
-  display: inline-block; width: 7px; height: 1.05em; margin-left: 2px; vertical-align: -2px;
-  background: var(--accent); animation: login-blink 1.05s steps(1) infinite;
+  display: inline-block; width: 8px; height: 1.1em; margin-left: 2px; vertical-align: -3px;
+  background: #5EEAD4; animation: lg-blink 1.05s steps(1) infinite;
 }
+.login-narrow-term .login-cursor { background: var(--accent); }
 
-.login-side { position: relative; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+/* Tarjeta de cristal (derecha) */
+.login-side { position: relative; }
+.login-side::before {  /* resplandor detrás de la tarjeta */
+  content: ""; position: absolute; inset: 8% -6% 12%; z-index: -1; border-radius: 40px; filter: blur(50px);
+  background: linear-gradient(140deg, var(--lg-a1), var(--lg-a2) 55%, var(--lg-a3)); opacity: .28;
+}
 .login-card {
-  width: 100%; max-width: 384px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl);
-  padding: 34px 32px 26px;
-  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.28);
-  animation: login-in .65s cubic-bezier(.2, .8, .2, 1) both;
+  position: relative; width: 100%; border-radius: 24px; padding: 38px 36px 28px;
+  background: var(--lg-card); box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  animation: lg-in .75s cubic-bezier(.2, .8, .2, 1) both;
 }
-.login-card.shake { animation: login-shake .45s cubic-bezier(.36, .07, .19, .97) both; }
+.login-card::before {  /* borde con degradado */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--lg-a1) 70%, transparent), var(--lg-card-line) 35%, var(--lg-card-line) 65%, color-mix(in srgb, var(--lg-a3) 60%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.login-card.shake { animation: lg-shake .45s cubic-bezier(.36, .07, .19, .97) both; }
+.login-card > * { animation: lg-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+.login-card > :nth-child(2) { animation-delay: .12s; }
+.login-card > :nth-child(3) { animation-delay: .18s; }
+.login-card > :nth-child(4) { animation-delay: .24s; }
+.login-card > :nth-child(5) { animation-delay: .30s; }
+.login-card > :nth-child(n+6) { animation-delay: .36s; }
 .login-narrow { display: none; }
-.login-title { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-.login-sub { color: var(--text-muted); font-size: 13px; margin: 4px 0 22px; }
-.login-field { margin-bottom: 14px; }
-.login-field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
-.login-form input { width: 100%; height: 40px; transition: border-color .15s ease, box-shadow .2s ease; }
-.login-form input:focus { box-shadow: 0 0 0 4px var(--accent-bg); }
-.login-code { text-align: center; letter-spacing: 0.3em; font-size: 18px; font-family: var(--mono); }
-.login-pass { position: relative; }
-.login-pass input { padding-right: 42px; }
-.login-eye {
-  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
-  width: 32px; height: 32px; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--text-faint); cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+.login-title { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.025em; color: var(--lg-ink); }
+.login-sub { color: var(--text-muted); font-size: 13.5px; margin: 6px 0 26px; }
+
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; font-size: 12.5px; color: var(--lg-ink); margin-bottom: 7px; font-weight: 550; }
+.login-input { position: relative; }
+.login-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-faint); pointer-events: none; transition: color .15s; }
+.login-input:focus-within .login-ico { color: var(--accent-text); }
+.login-form input {
+  width: 100%; height: 46px; padding: 0 14px 0 42px; border-radius: 12px; font-size: 14.5px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--lg-card-line);
+  color: var(--lg-ink); transition: border-color .15s ease, box-shadow .2s ease, background-color .15s ease;
 }
-.login-eye:hover { color: var(--text); background: var(--surface-2); }
+.login-form input::placeholder { color: var(--text-faint); opacity: .7; }
+.login-form input:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--lg-card-line)); }
+.login-form input:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.login-code { text-align: center; letter-spacing: 0.35em; font-size: 19px !important; font-family: var(--mono); padding-left: 14px !important; }
+.login-pass input { padding-right: 46px; }
+.login-eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--text-faint); cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.login-eye:hover { color: var(--lg-ink); background: color-mix(in srgb, var(--lg-ink) 7%, transparent); }
 .login-eye .i-hide, .login-eye[aria-pressed="true"] .i-show { display: none; }
 .login-eye[aria-pressed="true"] .i-hide { display: block; }
-.login-caps { margin: 6px 0 0; font-size: 12px; color: var(--warn); }
+.login-caps { margin: 7px 0 0; font-size: 12px; color: var(--warn); font-weight: 500; }
 .login-caps::before { content: "⇪ "; }
-.login-form .btn-block { height: 40px; margin-top: 8px; transition: background .15s, transform .1s; }
-.login-form .btn-block:active { transform: scale(.985); }
-.btn-loading, .btn-loading:disabled { opacity: .9; cursor: progress; }
+
+.login-submit {
+  position: relative; overflow: hidden; width: 100%; height: 48px; margin-top: 10px; border: 0; border-radius: 12px;
+  font-size: 14.5px; font-weight: 600; gap: 8px; color: #fff;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 80%, #0E4F8A) 100%);
+  box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+}
+:root[data-theme="dark"] .login-submit { color: #04211B; background: linear-gradient(120deg, #6EE7B7 0%, var(--accent) 50%, #22D3EE 100%); }
+.login-submit:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 16px 30px -12px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.login-submit:active { transform: translateY(0) scale(.99); }
+.login-arrow { transition: transform .2s ease; }
+.login-submit:hover .login-arrow { transform: translateX(3px); }
+.btn-loading, .btn-loading:disabled { opacity: .92; cursor: progress; }
 .btn-loading::before {
-  content: ""; width: 14px; height: 14px; border-radius: 50%;
-  border: 2px solid currentColor; border-right-color: transparent;
-  animation: login-spin .7s linear infinite;
+  content: ""; width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: lg-spin .7s linear infinite;
 }
-.login-card .flash { animation: login-rise .35s ease both; }
-.login-foot { font-size: 12px; color: var(--text-faint); text-align: center; margin: 20px 0 0; line-height: 1.6; text-wrap: pretty; }
-.login-theme { position: fixed; top: 16px; right: 16px; z-index: 2; }
+.login-card .flash { border-radius: 12px; margin-bottom: 18px; }
 
-@keyframes login-in { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes login-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes login-shake {
+.login-meta { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--lg-card-line); }
+.login-meta .login-love { margin: 0; }
+.login-foot { font-size: 12px; color: var(--text-faint); text-align: center; margin: 10px 0 0; line-height: 1.6; text-wrap: pretty; }
+.login-secure {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: 16px 0 0;
+  font-size: 12px; color: var(--text-muted); animation: lg-rise .6s .5s both;
+}
+.login-secure svg { color: var(--accent-text); }
+
+@keyframes lg-in { from { opacity: 0; transform: translateY(22px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes lg-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes lg-shake {
   10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); }
-  30%, 50%, 70% { transform: translateX(-6px); } 40%, 60% { transform: translateX(6px); }
+  30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); }
 }
-@keyframes login-blink { 50% { opacity: 0; } }
-@keyframes login-spin { to { transform: rotate(360deg); } }
+@keyframes lg-blink { 50% { opacity: 0; } }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@keyframes lg-shine { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 
-@media (max-width: 860px) {
-  .login-body { grid-template-columns: 1fr; }
-  .login-scene { position: fixed; inset: 0; min-height: 0; border: 0; opacity: .6; }
-  .login-scene-brand, .login-scene-copy, .login-term { display: none; }
-  .login-side { min-height: 100vh; }
-  .login-narrow { display: block; text-align: center; margin-bottom: 22px; }
-  .login-narrow .brand-icon { margin: 0 auto 10px; }
-  .login-narrow-name { font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+@media (max-width: 980px) {
+  .login-wrap { grid-template-columns: 1fr; gap: 0; padding: 72px 20px 40px; justify-items: center; }
+  .login-hero { display: none; }
+  .login-side { width: 100%; max-width: 420px; }
+  .login-bg canvas { -webkit-mask-image: none; mask-image: none; opacity: .45; }
+  .login-narrow { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 24px; }
+  .login-narrow .login-logo { margin-bottom: 10px; }
+  .login-narrow-name { font-weight: 650; font-size: 18px; letter-spacing: -0.015em; color: var(--lg-ink); }
   .login-narrow-term { font: 11.5px var(--mono); color: var(--text-muted); margin-top: 8px; min-height: 1.6em; white-space: nowrap; overflow: hidden; }
   .login-title, .login-sub { text-align: center; }
-  .login-title { font-size: 20px; }
+  .login-title { font-size: 22px; }
 }
-@media (max-width: 420px) { .login-card { padding: 28px 20px 22px; } }
+@media (max-width: 440px) { .login-card { padding: 30px 22px 22px; } }
 
 /* ── Dedicatoria a Matías ── */
 .dedication-link {
@@ -925,7 +1036,6 @@ html[data-skin="moderno"] .tab { font-weight: 500; }
 /* Ventanas y avisos */
 html[data-skin="moderno"] .modal-box, html[data-skin="moderno"] dialog.dlg, html[data-skin="moderno"] .user-pop { box-shadow: var(--shadow-lg); }
 html[data-skin="moderno"] .modal-box { padding: 24px; }
-html[data-skin="moderno"] .login-card { box-shadow: var(--shadow-lg); padding: 40px 36px 32px; }
 
 /* ── Preferencias de apariencia (atributos data-* en <html>, ver app/prefs.py) ── */
 html[data-zoom="90"] body { zoom: 0.9; }
@@ -1640,13 +1750,6 @@ svg.erd { width: 100%; height: 100%; display: block; user-select: none; }
  * Capa sutil sobre todo el panel. Con «reducir movimiento» del sistema o Apariencia → Movimiento: no,
  * las reglas globales de arriba (animation: none !important) lo apagan todo. */
 
-/* Fondo: un brillo de acento muy suave arriba del contenido */
-.main {
-  background:
-    radial-gradient(1100px 440px at 82% 0, color-mix(in srgb, var(--accent-bg) 90%, transparent), transparent 72%),
-    radial-gradient(800px 360px at 0 0, color-mix(in srgb, var(--accent-bg) 55%, transparent), transparent 72%);
-}
-
 /* Entrada de la página: título y bloques del contenido en cascada. Los diálogos (.modal) no:
    volverían a animarse cada vez que se abren. */
 @keyframes mp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -1695,3 +1798,97 @@ a.brand-icon:hover { transform: rotate(-6deg) scale(1.06); box-shadow: 0 8px 18p
 
 /* Diálogos: el fondo también aparece con un fundido */
 .modal.open { animation: mp-fade 180ms var(--ease) both; }
+
+/* ── Brillo: el panel con el mismo aire que el login ──
+ * Aurora de fondo, barra superior de vidrio, tarjetas con sombra en capas, menú con degradado y
+ * botón principal en degradado. Todo sale de --accent, así que sigue al color elegido en Apariencia. */
+:root {
+  --glow-1: color-mix(in srgb, var(--accent) 30%, transparent);
+  --glow-2: rgba(34, 211, 238, 0.24);
+  --glow-3: rgba(99, 140, 255, 0.2);
+  --card-shadow: 0 1px 2px rgba(16, 52, 46, 0.05), 0 10px 28px -14px rgba(16, 52, 46, 0.18);
+  --card-shadow-hi: 0 2px 4px rgba(16, 52, 46, 0.06), 0 22px 40px -18px rgba(16, 52, 46, 0.28);
+}
+:root[data-theme="dark"] {
+  --glow-1: color-mix(in srgb, var(--accent) 16%, transparent);
+  --glow-2: rgba(34, 211, 238, 0.07);
+  --glow-3: rgba(99, 140, 255, 0.07);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -16px rgba(0, 0, 0, 0.6);
+  --card-shadow-hi: 0 2px 4px rgba(0, 0, 0, 0.35), 0 24px 44px -18px rgba(0, 0, 0, 0.75);
+}
+
+/* Fondo: aurora fija detrás del contenido */
+.main {
+  background:
+    radial-gradient(900px 520px at 88% -8%, var(--glow-2), transparent 70%),
+    radial-gradient(1000px 560px at 30% -14%, var(--glow-1), transparent 70%),
+    radial-gradient(800px 600px at 100% 100%, var(--glow-3), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Barra superior de vidrio */
+.topbar {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border-bottom-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+.topbar-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Tarjetas: superficie limpia, borde casi invisible, sombra en capas */
+.card, .stat, .gauge, .health {
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  box-shadow: var(--card-shadow);
+}
+.card, .stat, .gauge { border-radius: max(var(--radius-lg), 14px); }
+.card { transition: box-shadow 200ms var(--ease); }
+.card:hover { box-shadow: var(--card-shadow-hi); }
+.stat:hover, .gauge:hover { box-shadow: var(--card-shadow-hi); }
+/* Números y medidores: una línea de luz de acento arriba */
+.stat, .gauge {
+  position: relative; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-bg) 70%, var(--surface)), var(--surface) 55%);
+}
+.stat::before, .gauge::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent), #22D3EE 60%, transparent);
+  opacity: 0.75;
+}
+/* Títulos de tarjeta con un acento */
+.card h3 { font-size: 14px; letter-spacing: -0.01em; }
+.card > h3:first-child, .card-head h3 { display: flex; align-items: center; gap: 8px; }
+.card > h3:first-child::before, .card-head h3::before {
+  content: ""; flex: none; width: 4px; height: 14px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent), #22D3EE);
+}
+
+/* Tablas: cabecera tintada y fila resaltada con acento */
+table.lx th { background: color-mix(in srgb, var(--accent-bg) 45%, var(--surface)); color: var(--text-muted); }
+table.lx th:first-child { border-top-left-radius: var(--radius-sm); }
+table.lx th:last-child { border-top-right-radius: var(--radius-sm); }
+table.lx tbody tr:hover td { background: color-mix(in srgb, var(--accent-bg) 55%, transparent); }
+
+/* Menú lateral: degradado sutil y un resplandor de acento al pie */
+.sidebar {
+  background:
+    radial-gradient(320px 260px at 0 100%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sb-bg, var(--bg)) 92%, #fff), var(--sb-bg, var(--bg)) 40%);
+}
+.nav-item.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 10%, transparent));
+  color: var(--sb-text, var(--text));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.brand-icon { box-shadow: 0 6px 16px -6px var(--accent); }
+
+/* Botón principal en degradado, como el del login */
+.btn-primary, .btn-primary:hover {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 80%, #34D399) 0%, var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, #0EA5E9) 100%);
+  border-color: transparent;
+  box-shadow: 0 8px 18px -10px var(--accent);
+}
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 10px 22px -10px var(--accent); }
+
+/* Pestañas y botones segmentados: el activo en relieve */
+.seg button.active { box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--accent) 50%, transparent); }

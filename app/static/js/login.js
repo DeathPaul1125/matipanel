@@ -136,13 +136,17 @@
 
   // Al enviar: «Verificando…» y sin doble envío (PAM tarda ~2 s). Al volver con «Atrás» se restaura.
   document.querySelectorAll('[data-login-form]').forEach(form => {
-    const btn = form.querySelector('[type=submit]'), label = btn.textContent;
+    const btn = form.querySelector('[type=submit]'), html = btn.innerHTML;  // texto + flecha
     form.addEventListener('submit', () => {
-      btn.classList.add('btn-loading'); btn.textContent = btn.dataset.busyText || label;
+      btn.classList.add('btn-loading'); btn.textContent = btn.dataset.busyText || btn.textContent;
       setTimeout(() => { btn.disabled = true; });  // después del envío: un botón deshabilitado antes no envía
     });
-    window.addEventListener('pageshow', () => { btn.classList.remove('btn-loading'); btn.textContent = label; btn.disabled = false; });
+    window.addEventListener('pageshow', () => { btn.classList.remove('btn-loading'); btn.innerHTML = html; btn.disabled = false; });
   });
+
+  // «Conexión cifrada» solo si de verdad la página va por HTTPS
+  const secure = document.querySelector('[data-secure]');
+  if (secure) secure.hidden = location.protocol !== 'https:';
 
   // Error de acceso: la tarjeta se sacude
   const card = document.getElementById('login-card');

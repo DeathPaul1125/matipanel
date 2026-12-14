@@ -9,43 +9,58 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="login-body">
+  {#- Fondo: aurora (manchas de luz que derivan), cuadrícula de puntos y red de servidores animada (login.js).
+      Todo decorativo. Frases genéricas: la página es pública y no muestra datos reales del servidor. -#}
+  <div class="login-bg" aria-hidden="true">
+    <div class="login-aurora"><i></i><i></i><i></i></div>
+    <div class="login-dots"></div>
+    <canvas id="login-net"></canvas>
+  </div>
+
   <div class="login-theme">{% include "_theme_toggle.html" %}</div>
 
-  {#- Escena decorativa: red de servidores animada (login.js) y una terminal que se escribe sola.
-      Frases genéricas: la página es pública y no muestra datos reales del servidor. -#}
-  <section class="login-scene" aria-hidden="true">
-    <canvas id="login-net"></canvas>
-    <div class="login-scene-brand">
-      <div class="brand-icon">M</div>
-      <div><div class="login-scene-name">MatiPanel</div><div class="login-scene-sub">Administrador de servidor Linux</div></div>
-    </div>
-    <div class="login-scene-copy">
-      <h2>Tu servidor,<br>a la vista.</h2>
-      <p>Servicios, contenedores, despliegues, respaldos y seguridad en un solo lugar.</p>
-    </div>
-    <div class="login-term">
-      <div class="login-term-bar"><i></i><i></i><i></i><span>root@matipanel ~</span></div>
-      <div class="login-term-line"><span data-term></span><span class="login-cursor"></span></div>
-    </div>
-  </section>
-
-  <main class="login-side">
-    <div class="login-card" id="login-card">
-      <div class="login-narrow">
-        <div class="brand-icon big">M</div>
-        <div class="login-narrow-name">MatiPanel</div>
-        <div class="login-narrow-term"><span data-term></span><span class="login-cursor"></span></div>
+  <div class="login-wrap">
+    <section class="login-hero" aria-hidden="true">
+      <div class="login-hero-brand">
+        <div class="login-logo"><span>M</span></div>
+        <div><div class="login-hero-name">MatiPanel</div><div class="login-hero-sub">Administrador de servidor Linux</div></div>
       </div>
+      <h2 class="login-headline">Tu servidor,<br><span>a la vista.</span></h2>
+      <p class="login-lead">Servicios, contenedores, despliegues, respaldos y seguridad en un solo lugar.</p>
+      <ul class="login-chips">
+        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>Despliegues</li>
+        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Respaldos</li>
+        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>Seguridad</li>
+        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="4" height="4"/><rect x="7" y="9" width="4" height="4"/><rect x="12" y="9" width="4" height="4"/><rect x="7" y="4" width="4" height="4"/><path d="M2 16h18a3 3 0 0 0 3-3"/></svg>Docker</li>
+      </ul>
+      <div class="login-term">
+        <div class="login-term-bar"><i></i><i></i><i></i><span>root@matipanel ~</span></div>
+        <div class="login-term-line"><span data-term></span><span class="login-cursor"></span></div>
+      </div>
+    </section>
 
-      {% block heading %}{% endblock %}
+    <main class="login-side">
+      <div class="login-card" id="login-card">
+        <div class="login-narrow">
+          <div class="login-logo"><span>M</span></div>
+          <div class="login-narrow-name">MatiPanel</div>
+          <div class="login-narrow-term"><span data-term></span><span class="login-cursor"></span></div>
+        </div>
 
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, msg in messages %}<div class="flash flash-{{ category }}" role="alert">{{ msg }}</div>{% endfor %}
-      {% endwith %}
+        {% block heading %}{% endblock %}
 
-      {% block card %}{% endblock %}
-    </div>
-  </main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, msg in messages %}<div class="flash flash-{{ category }}" role="alert">{{ msg }}</div>{% endfor %}
+        {% endwith %}
+
+        {% block card %}{% endblock %}
+      </div>
+      <p class="login-secure" data-secure hidden>
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        Conexión cifrada
+      </p>
+    </main>
+  </div>
 
   <script src="{{ url_for('static', filename='js/login.js') }}"></script>
 </body>

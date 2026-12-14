@@ -10,14 +10,20 @@
 <form method="POST" class="login-form" data-login-form>
   <div class="login-field">
     <label for="login-code">Código (o uno de recuperación)</label>
-    <input type="text" id="login-code" name="code" required autofocus inputmode="numeric"
-           placeholder="000000" autocomplete="one-time-code" class="login-code">
+    <div class="login-input">
+      <svg class="login-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      <input type="text" id="login-code" name="code" required autofocus inputmode="numeric"
+             placeholder="000000" autocomplete="one-time-code" class="login-code">
+    </div>
   </div>
-  <button type="submit" class="btn btn-primary btn-block" data-busy-text="Verificando…">Verificar</button>
+  <button type="submit" class="btn btn-primary btn-block login-submit" data-busy-text="Verificando…">
+    <span>Verificar</span>
+    <svg class="login-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+  </button>
 </form>
 
-<p class="login-foot">
-  ¿Perdiste el acceso? Usa un código de recuperación (8 caracteres hex).<br>
-  <a href="{{ url_for('auth.login') }}">Volver al login</a>
-</p>
+<div class="login-meta">
+  <p class="login-foot">¿Perdiste el acceso? Usa un código de recuperación (8 caracteres hex).<br>
+    <a href="{{ url_for('auth.login') }}">Volver al login</a></p>
+</div>
 {% endblock %}

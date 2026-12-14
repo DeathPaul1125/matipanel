@@ -2,8 +2,8 @@
 {% block title %}Iniciar sesión{% endblock %}
 
 {% block heading %}
-<h1 class="login-title">Iniciar sesión</h1>
-<p class="login-sub">Con tu cuenta Linux de este servidor</p>
+<h1 class="login-title">Bienvenido de nuevo</h1>
+<p class="login-sub">Inicia sesión con tu cuenta Linux de este servidor</p>
 {% endblock %}
 
 {% block card %}
@@ -11,13 +11,17 @@
 <form method="POST" class="login-form" data-login-form>
   <div class="login-field">
     <label for="login-user">Usuario</label>
-    <input type="text" id="login-user" name="username" required autocomplete="username" value="{{ typed_user }}"
-           autocapitalize="off" spellcheck="false" {% if not typed_user %}autofocus{% endif %}>
+    <div class="login-input">
+      <svg class="login-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <input type="text" id="login-user" name="username" required autocomplete="username" value="{{ typed_user }}"
+             autocapitalize="off" spellcheck="false" placeholder="usuario" {% if not typed_user %}autofocus{% endif %}>
+    </div>
   </div>
   <div class="login-field">
     <label for="login-pass">Contraseña</label>
-    <div class="login-pass">
-      <input type="password" id="login-pass" name="password" required autocomplete="current-password" {% if typed_user %}autofocus{% endif %}>
+    <div class="login-input login-pass">
+      <svg class="login-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <input type="password" id="login-pass" name="password" required autocomplete="current-password" placeholder="••••••••" {% if typed_user %}autofocus{% endif %}>
       <button type="button" class="login-eye" data-eye="login-pass" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
         <svg class="i-show" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
         <svg class="i-hide" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.4 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
@@ -25,10 +29,15 @@
     </div>
     <p class="login-caps" data-caps hidden>Bloq Mayús está activado</p>
   </div>
-  <button type="submit" class="btn btn-primary btn-block" data-busy-text="Verificando…">Iniciar sesión</button>
+  <button type="submit" class="btn btn-primary btn-block login-submit" data-busy-text="Verificando…">
+    <span>Iniciar sesión</span>
+    <svg class="login-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+  </button>
 </form>
 
-<p class="login-love">Hecho con 💙 para <b>Matías Aceituno</b></p>
-<p class="login-foot">Usa las credenciales de tu cuenta Linux.<br>El usuario debe pertenecer al grupo <code>matipanel</code> o <code>sudo</code>.</p>
-<p class="login-ver">MatiPanel v{{ PANEL_VERSION }}</p>
+<div class="login-meta">
+  <p class="login-love">Hecho con 💙 para <b>Matías Aceituno</b></p>
+  <p class="login-foot">El usuario debe pertenecer al grupo <code>matipanel</code> o <code>sudo</code>.</p>
+  <p class="login-ver">MatiPanel v{{ PANEL_VERSION }}</p>
+</div>
 {% endblock %}

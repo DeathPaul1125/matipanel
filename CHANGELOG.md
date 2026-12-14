@@ -10,8 +10,22 @@ Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publ
   - en el **Dashboard**, los números de los medidores **cuentan hasta su valor** junto con la aguja;
   - el **menú lateral** marca la sección activa con una barra de acento, y los iconos se mueven un poco al pasar el ratón; la «M» de la marca tiene degradado y gira levemente al pasar;
   - las tarjetas de números y medidores **se elevan** al pasar el ratón, y los botones principales muestran un **brillo** que los cruza;
-  - fondo con un brillo de acento muy suave arriba del contenido;
   - los diálogos aparecen con fundido.
+- **Panel más vistoso, sobre todo en modo claro:**
+  - el tema claro deja el tono crema y pasa a una **paleta menta y blanca**, la misma del login;
+  - **aurora de fondo** (verde, cian y azul) detrás del contenido, también en oscuro;
+  - **barra superior de vidrio**: translúcida y desenfocada;
+  - tarjetas con **sombra en capas** y esquinas más redondas; los medidores y números llevan una **línea de luz** de acento arriba;
+  - los títulos de las tarjetas llevan una marca de acento, y las tablas una **cabecera tintada** con fila resaltada al pasar;
+  - **menú lateral** con degradado y un resplandor al pie; la sección activa va resaltada con acento;
+  - **botón principal en degradado**, como el del login.
+
+  Todo sale del color de acento elegido en **Apariencia**.
+- **Login rediseñado otra vez («aurora»):**
+  - fondo con manchas de color que se mueven despacio, una malla de puntos y la red animada;
+  - titular con degradado, chips de lo que hace el panel y una **terminal oscura** que escribe sola;
+  - tarjeta de vidrio con borde en degradado, campos con icono y **botón en degradado** con flecha;
+  - se ve bien **en modo claro** (antes quedaba lavado) y en el móvil; el aviso «Conexión segura» solo aparece en HTTPS.
 
   Todo respeta **Apariencia → Movimiento** y «reducir movimiento» del sistema: con cualquiera de los dos, nada se anima.
 
