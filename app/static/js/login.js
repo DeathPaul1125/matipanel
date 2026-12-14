@@ -118,6 +118,61 @@
     }
   }
 
+  // ── Escena: terminal del monitor con datos ficticios (la página es pública: nada real del servidor) ──
+  const feed = document.querySelector('[data-feed]'), monitor = document.querySelector('[data-monitor]');
+  if (feed) {
+    const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const pick = a => a[rnd(0, a.length - 1)];
+    const meter = (name, v) => [[name.padEnd(6), 'dim'], ['█'.repeat(Math.round(v / 10)) + '░'.repeat(10 - Math.round(v / 10)), v > 80 ? 'warn' : 'bar'], [String(v).padStart(4) + '%', '']];
+    const now = () => new Date().toTimeString().slice(0, 8);
+    const APPS = ['web', 'api', 'worker', 'postgres', 'redis', 'nginx'];
+    const SCRIPTS = [
+      ['matipanel status', () => [meter('CPU', rnd(6, 48)), meter('RAM', rnd(38, 74)), meter('Disco', rnd(22, 64)),
+        [['● ', 'ok'], ['nginx  ', ''], ['● ', 'ok'], ['docker  ', ''], ['● ', 'ok'], ['ufw', '']]], 170],
+      ['docker ps', () => APPS.slice(0, 4).map(a => [[a.padEnd(10), 'blue'], ['Up ' + rnd(2, 40) + ' días', 'ok'], [a === 'web' || a === 'api' ? ' (healthy)' : '', 'dim']]), 150],
+      ['tail -f access.log', () => Array.from({ length: 5 }, () => {
+        const code = pick([200, 200, 200, 200, 304, 201, 404]);
+        return [[now() + ' ', 'dim'], [pick(['GET /', 'GET /api/stats', 'POST /api/login', 'GET /app.js', 'GET /img/logo.svg']).padEnd(16), ''], [' ' + code, code < 400 ? 'ok' : 'warn'], [' ' + rnd(2, 90) + 'ms', 'dim']];
+      }), 420],
+      ['matipanel backup --apps', () => [...APPS.slice(0, 3).map(a => [['→ ', 'dim'], [(a + ' ').padEnd(12, '.'), ''], [' ✓', 'ok']]),
+        [['✓ respaldo listo en ' + rnd(14, 70) + ' s', 'ok']]], 380],
+      ['ufw status', () => [[['Estado: ', 'dim'], ['activo', 'ok']], [['22/tcp   ', ''], ['ALLOW', 'ok']], [['443/tcp  ', ''], ['ALLOW', 'ok']]], 160],
+    ];
+    const line = segs => {
+      const d = document.createElement('div');
+      for (const [t, c] of segs) { const s = document.createElement('span'); if (c) s.className = c; s.textContent = t; d.appendChild(s); }
+      feed.appendChild(d);
+      while (feed.children.length > 14) feed.firstChild.remove();
+      return d;
+    };
+    const cursor = document.createElement('span'); cursor.className = 'login-cursor';
+    if (reduce) {
+      for (const [cmd, out] of SCRIPTS.slice(0, 2)) { line([['$ ', 'p'], [cmd, '']]); out().forEach(line); }
+    } else {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      // Cada contenedor que llega al monitor: destello y una línea de «desplegado».
+      let queued = 0;
+      document.querySelectorAll('[data-box]').forEach(b => b.addEventListener('animationiteration', () => {
+        monitor.classList.remove('hit'); void monitor.offsetWidth; monitor.classList.add('hit');
+        setTimeout(() => monitor.classList.remove('hit'), 260);
+        queued++;
+      }));
+      (async () => {
+        for (let k = 0; ; k = (k + 1) % SCRIPTS.length) {
+          const [cmd, out, gap] = SCRIPTS[k];
+          const l = line([['$ ', 'p'], ['', '']]), typed = l.lastChild;
+          l.appendChild(cursor);
+          for (let i = 1; i <= cmd.length; i++) { typed.textContent = cmd.slice(0, i); await wait(35 + Math.random() * 50); }
+          await wait(300); cursor.remove();
+          for (const segs of out()) { line(segs); await wait(gap * (0.6 + Math.random() * 0.8)); }
+          if (queued) { line([['⇣ ', 'blue'], ['contenedor ' + pick(APPS) + ' desplegado', ''], [' ✓', 'ok']]); queued = 0; }
+          const idle = line([['$ ', 'p']]); idle.appendChild(cursor);
+          await wait(1900); idle.remove();
+        }
+      })();
+    }
+  }
+
   // ── Formulario ──
   document.querySelectorAll('[data-eye]').forEach(btn => btn.addEventListener('click', () => {
     const inp = document.getElementById(btn.dataset.eye), show = inp.type === 'password';

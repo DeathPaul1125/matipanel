@@ -27,15 +27,34 @@
       </div>
       <h2 class="login-headline">Tu servidor,<br><span>a la vista.</span></h2>
       <p class="login-lead">Servicios, contenedores, despliegues, respaldos y seguridad en un solo lugar.</p>
-      <ul class="login-chips">
-        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>Despliegues</li>
-        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Respaldos</li>
-        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>Seguridad</li>
-        <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="4" height="4"/><rect x="7" y="9" width="4" height="4"/><rect x="12" y="9" width="4" height="4"/><rect x="7" y="4" width="4" height="4"/><path d="M2 16h18a3 3 0 0 0 3-3"/></svg>Docker</li>
-      </ul>
-      <div class="login-term">
-        <div class="login-term-bar"><i></i><i></i><i></i><span>root@matipanel ~</span></div>
-        <div class="login-term-line"><span data-term></span><span class="login-cursor"></span></div>
+      {#- Escena: un rack de servidores con LEDs (CSS puro) del que salen contenedores que viajan por un haz
+          hasta un monitor; la terminal del monitor muestra datos ficticios (login.js). -#}
+      <div class="login-scene">
+        <div class="login-rack">
+          {%- for u in range(7) %}
+          <div class="ru{% if u == 0 %} ru-head{% endif %}" style="--d:-{{ (u * 0.73) % 2.1 }}s">
+            <b class="ru-ear"></b>
+            {%- if u == 0 %}<span class="ru-lcd">ONLINE</span>{% else %}<span class="ru-bays"><i></i><i></i><i></i><i></i></span>{% endif %}
+            <span class="ru-vent"></span>
+            <span class="ru-leds"><i></i><i></i><i></i></span>
+          </div>
+          {%- endfor %}
+        </div>
+        <svg class="login-beam" viewBox="0 0 560 330" width="560" height="330">
+          <defs><linearGradient id="lg-beam" x1="0" x2="1"><stop offset="0" stop-color="#34D399"/><stop offset=".5" stop-color="#22D3EE"/><stop offset="1" stop-color="#60A5FA"/></linearGradient></defs>
+          <path class="login-beam-glow" d="M178 168 C 212 26, 262 34, 290 108"/>
+          <path class="login-beam-dash" d="M178 168 C 212 26, 262 34, 290 108"/>
+        </svg>
+        <i class="login-box" data-box></i><i class="login-box" data-box></i><i class="login-box" data-box></i>
+        <div class="login-monitor" data-monitor>
+          <div class="login-screen">
+            <div class="login-term">
+              <div class="login-term-bar"><i></i><i></i><i></i><span>root@matipanel: ~</span></div>
+              <div class="login-feed" data-feed></div>
+            </div>
+          </div>
+          <div class="login-stand"></div>
+        </div>
       </div>
     </section>
 

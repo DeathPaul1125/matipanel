@@ -23,7 +23,10 @@ Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publ
   Todo sale del color de acento elegido en **Apariencia**.
 - **Login rediseñado otra vez («aurora»):**
   - fondo con manchas de color que se mueven despacio, una malla de puntos y la red animada;
-  - titular con degradado, chips de lo que hace el panel y una **terminal oscura** que escribe sola;
+  - titular con degradado y una **escena animada**:
+    - un **rack de servidores** con LEDs que parpadean a ritmos distintos;
+    - **contenedores** que salen del rack y viajan por un haz de luz hasta un **monitor**, que destella al recibirlos;
+    - en el monitor, una **terminal con datos en vivo**: medidores de CPU, RAM y disco, `docker ps`, el log de nginx, un respaldo y el firewall. Son datos de ejemplo, porque la página es pública;
   - tarjeta de vidrio con borde en degradado, campos con icono y **botón en degradado** con flecha;
   - se ve bien **en modo claro** (antes quedaba lavado) y en el móvil; el aviso «Conexión segura» solo aparece en HTTPS.
 
