@@ -26,10 +26,15 @@
     <section class="login-hero"{% if not look_centered %} aria-hidden="true"{% endif %}>
       <div class="login-hero-brand">
         <div class="login-logo"><span>M</span></div>
-        <div><div class="login-hero-name">MatiPanel</div><div class="login-hero-sub">{{ look.tagline }}</div></div>
+        <div><div class="login-hero-name">MatiPanel</div>{% if look.tagline %}<div class="login-hero-sub">{{ look.tagline }}</div>{% endif %}</div>
       </div>
-      <h2 class="login-headline">{{ look.head1 }}{% if look.head2 %}<br><span>{{ look.head2 }}</span>{% endif %}</h2>
+      {#- campo vacío en Apariencia = no se muestra -#}
+      {%- if look.head1 or look.head2 %}
+      <h2 class="login-headline">{{ look.head1 }}{% if look.head1 and look.head2 %}<br>{% endif %}{% if look.head2 %}<span>{{ look.head2 }}</span>{% endif %}</h2>
+      {%- endif %}
+      {%- if look.lead %}
       <p class="login-lead">{{ look.lead }}</p>
+      {%- endif %}
       {%- if st == 'aurora' %}
       <ul class="login-chips">
         <li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>Despliegues</li>

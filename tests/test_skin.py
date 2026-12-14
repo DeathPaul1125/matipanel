@@ -37,6 +37,9 @@ assert "ls-terminal" in html and "data-boot" in html and "Hola &lt;b&gt;SENABED&
 assert "ls-ondas" in anon.get("/login?estilo=ondas").get_data(as_text=True)      # vista previa
 assert "ls-terminal" in anon.get("/login?estilo=x").get_data(as_text=True)       # fuera de lista: el guardado
 assert c.post("/apariencia/login", json={"style": "nope"}, headers=H).get_json()["look"]["style"] == "servidor"
+c.post("/apariencia/login", json={"style": "servidor", "tagline": "", "lead": " ", "subtitle": ""}, headers=H)
+html = anon.get("/login").get_data(as_text=True)  # vacío = oculto
+assert "login-hero-sub" not in html and "login-lead" not in html and 'class="login-sub"' not in html and "login-title" in html
 json.dump({"default": "admin", "users": {"admin": {"role": "admin", "modules": []}, "ana": {"role": "custom", "modules": []}}},
           open(TMPD + "/roles.json", "w"))
 ana = app.test_client()

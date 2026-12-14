@@ -593,6 +593,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 15
 .login-narrow { display: none; }
 .login-title { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.025em; color: var(--lg-ink); }
 .login-sub { color: var(--text-muted); font-size: 13.5px; margin: 6px 0 26px; }
+.login-title:not(:has(+ .login-sub)) { margin-bottom: 24px; }  /* subtítulo oculto en Apariencia */
 
 .login-field { margin-bottom: 16px; }
 .login-field label { display: block; font-size: 12.5px; color: var(--lg-ink); margin-bottom: 7px; font-weight: 550; }

@@ -2,8 +2,8 @@
 {% block title %}Iniciar sesión{% endblock %}
 
 {% block heading %}
-<h1 class="login-title">{{ look.title }}</h1>
-<p class="login-sub">{{ look.subtitle }}</p>
+{% if look.title %}<h1 class="login-title">{{ look.title }}</h1>{% endif %}
+{% if look.subtitle %}<p class="login-sub">{{ look.subtitle }}</p>{% endif %}
 {% endblock %}
 
 {% block card %}

@@ -96,14 +96,15 @@
     {%- endfor %}
   </div>
   <form id="login-texts" style="margin-top:14px;">
+    <p class="muted small" style="margin:0 0 6px;">Deja un campo vacío para que no aparezca en el login. «Restablecer login» devuelve los textos originales.</p>
     {%- set LABELS = {'tagline': 'Lema bajo el nombre', 'head1': 'Titular (1.ª línea)', 'head2': 'Titular (2.ª línea, resaltada)',
                       'lead': 'Descripción', 'title': 'Título de la tarjeta', 'subtitle': 'Subtítulo de la tarjeta'} %}
     {%- for key, spec in login_texts.items() %}{% set default, maxlen = spec %}
     <div class="pref-row"><span>{{ LABELS[key] }}</span>
       {%- if key == 'lead' %}
-      <textarea class="input" name="{{ key }}" rows="2" style="font: inherit; height: auto;" maxlength="{{ maxlen }}" placeholder="{{ default }}">{{ login_look[key] }}</textarea>
+      <textarea class="input" name="{{ key }}" rows="2" style="font: inherit; height: auto;" maxlength="{{ maxlen }}" placeholder="Vacío: no se muestra">{{ login_look[key] }}</textarea>
       {%- else %}
-      <input class="input" name="{{ key }}" maxlength="{{ maxlen }}" placeholder="{{ default }}" value="{{ login_look[key] }}">
+      <input class="input" name="{{ key }}" maxlength="{{ maxlen }}" placeholder="Vacío: no se muestra" value="{{ login_look[key] }}">
       {%- endif %}
     </div>
     {%- endfor %}
@@ -225,7 +226,7 @@ render();
   });
   form.addEventListener('submit', e => { e.preventDefault(); send({ ...texts(), style: L.style }, 'Textos del login guardados'); });
   $('login-reset').addEventListener('click', async () => {
-    if (!await ui.confirm('El login vuelve al estilo Aurora con los textos originales.', { title: 'Restablecer login', confirmText: 'Restablecer' })) return;
+    if (!await ui.confirm('El login vuelve al estilo Servidor con los textos originales.', { title: 'Restablecer login', confirmText: 'Restablecer' })) return;
     send({ reset: true }, 'Login restablecido');
   });
   mark();

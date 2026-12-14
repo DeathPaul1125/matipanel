@@ -13,6 +13,9 @@ Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publ
   - se ve en claro y en oscuro, y queda quieto con «movimiento reducido»;
   - los demás estilos siguen disponibles en **Apariencia → Pantalla de inicio de sesión**.
 
+### Corregido
+- **Los textos del login se pueden quitar:** antes, un campo vacío volvía al texto original, así que no había forma de ocultarlo. Ahora, si dejas vacío el lema, el titular, la descripción, el título o el subtítulo de la tarjeta, ese texto **no aparece** en el login. «Restablecer login» devuelve los textos originales.
+
 ## [0.23.0] - 2026-12-14
 
 ### Mejorado

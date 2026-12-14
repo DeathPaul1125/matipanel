@@ -100,13 +100,12 @@ _CTRL = re.compile(r"[\x00-\x1f\x7f]+")
 
 
 def login_clean(p):
-    """Estilo de la lista blanca; textos sin caracteres de control, recortados; vacío → predeterminado.
-    No hace falta escapar: Jinja escapa al pintar."""
+    """Estilo de la lista blanca; textos sin caracteres de control y recortados.
+    Campo ausente → texto predeterminado; campo vacío → no se muestra. Jinja escapa al pintar."""
     p = p if isinstance(p, dict) else {}
     out = {"style": p["style"] if p.get("style") in LOGIN_STYLES else "servidor"}
     for key, (default, maxlen) in LOGIN_TEXTS.items():
-        text = _CTRL.sub(" ", str(p.get(key) or "")).strip()[:maxlen].strip()
-        out[key] = text or default
+        out[key] = default if p.get(key) is None else _CTRL.sub(" ", str(p[key])).strip()[:maxlen].strip()
     return out
 
 
@@ -181,6 +180,7 @@ if __name__ == "__main__":
     assert clean({"skin": "moderno"})["skin"] == "moderno" and clean({"skin": "x\"><script>"})["skin"] == "clasico"
     lc = login_clean({"style": "x", "head1": "  Hola\n<b>mundo</b> ", "lead": "a" * 999, "title": "\x00"})
     assert lc["style"] == "servidor" and lc["head1"] == "Hola <b>mundo</b>" and len(lc["lead"]) == 180
-    assert lc["title"] == LOGIN_TEXTS["title"][0] and login_clean(None)["style"] == "servidor"
+    assert lc["title"] == "" and login_clean(None)["title"] == LOGIN_TEXTS["title"][0] and login_clean(None)["style"] == "servidor"
+    assert login_clean({"lead": "  ", "tagline": "\n"})["lead"] == "" == login_clean({"tagline": "\n"})["tagline"]  # vacío = oculto
     assert login_clean({"style": "terminal"})["style"] == "terminal"
     print("ok")
