@@ -2,6 +2,22 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.23.0] - 2026-12-14
+
+### Mejorado
+- **Animaciones y detalles en todo el panel:**
+  - al abrir una pantalla, el título y las tarjetas **entran en cascada** con un fundido suave;
+  - en el **Dashboard**, los números de los medidores **cuentan hasta su valor** junto con la aguja;
+  - el **menú lateral** marca la sección activa con una barra de acento, y los iconos se mueven un poco al pasar el ratón; la «M» de la marca tiene degradado y gira levemente al pasar;
+  - las tarjetas de números y medidores **se elevan** al pasar el ratón, y los botones principales muestran un **brillo** que los cruza;
+  - fondo con un brillo de acento muy suave arriba del contenido;
+  - los diálogos aparecen con fundido.
+
+  Todo respeta **Apariencia → Movimiento** y «reducir movimiento» del sistema: con cualquiera de los dos, nada se anima.
+
+### Corregido
+- Archivos de contenedores: los mensajes «Elige un contenedor» y «No hay contenedores en marcha» ocupan todo el ancho de la tabla. Desde que hay casillas, ocupaban una columna menos.
+
 ## [0.22.0] - 2026-12-14
 
 ### Mejorado

@@ -40,7 +40,7 @@
 <div class="card fm-list">
   <table class="lx fm-table" id="list">
     <thead><tr>{% if write_enabled %}<th style="width:28px;"><input type="checkbox" id="sel-all" title="Seleccionar todo"></th>{% endif %}<th>Nombre</th><th>Tamaño</th><th>Modificado</th><th>Permisos</th><th>Dueño</th><th></th></tr></thead>
-    <tbody><tr><td colspan="6" class="muted center">Elige un contenedor</td></tr></tbody>
+    <tbody><tr><td colspan="{{ 7 if write_enabled else 6 }}" class="muted center">Elige un contenedor</td></tr></tbody>
   </table>
   <div class="fm-status" id="status"></div>
 </div>
@@ -87,7 +87,7 @@ async function loadContainers() {
   const p = new URLSearchParams(location.search);
   const want = p.get('c') || '';
   if (want && list.some(c => c.name === want)) { $('ctr').value = want; go(p.get('path') || '/'); }
-  else if (!list.length) $('list').tBodies[0].innerHTML = '<tr><td colspan="6" class="muted center">No hay contenedores en marcha</td></tr>';
+  else if (!list.length) $('list').tBodies[0].innerHTML = `<tr><td colspan="${COLS}" class="muted center">No hay contenedores en marcha</td></tr>`;
 }
 $('ctr').addEventListener('change', () => { if ($('ctr').value) go('/'); });
 

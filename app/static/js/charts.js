@@ -5,6 +5,22 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // ── Tacómetro ──
 // gauge(el, {label}) → objeto con .set(valor 0-100, texto secundario)
 // Arco de 270° (de 135° a 405°), marcas cada 10 %, aguja y arco de valor coloreado por nivel.
+// Lleva un número mostrado hasta `to` en ~700 ms (lo mismo que tarda la aguja). Sin movimiento: directo.
+const calm = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countTo(el, to) {
+  const from = Number(el.dataset.v ?? 0) || 0;
+  el.dataset.v = to;
+  cancelAnimationFrame(el._raf);
+  if (calm() || from === to) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const tick = now => {
+    const k = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) el._raf = requestAnimationFrame(tick);
+  };
+  el._raf = requestAnimationFrame(tick);
+}
+
 window.gauge = function (el, opts = {}) {
   const cx = 100, cy = 100, r = 78, start = 135, sweep = 270;
   const pt = (deg, rad) => {
@@ -44,7 +60,7 @@ window.gauge = function (el, opts = {}) {
       value.style.strokeDashoffset = len * (1 - v / 100);
       needle.style.transform = `rotate(${start + sweep * v / 100}deg)`;
       el.dataset.level = v >= (opts.err ?? 90) ? 'err' : v >= (opts.warn ?? 75) ? 'warn' : 'ok';
-      num.textContent = Math.round(v);
+      countTo(num, Math.round(v));
       if (text !== undefined) sub.textContent = text;
     },
   };

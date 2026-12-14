@@ -1635,3 +1635,63 @@ svg.erd { width: 100%; height: 100%; display: block; user-select: none; }
 .erd-rels-card { overflow-x: auto; }
 #erd-rels td { word-break: break-word; }
 #erd-rels td:last-child { white-space: nowrap; }
+
+/* ── Movimiento y detalles ──
+ * Capa sutil sobre todo el panel. Con «reducir movimiento» del sistema o Apariencia → Movimiento: no,
+ * las reglas globales de arriba (animation: none !important) lo apagan todo. */
+
+/* Fondo: un brillo de acento muy suave arriba del contenido */
+.main {
+  background:
+    radial-gradient(1100px 440px at 82% 0, color-mix(in srgb, var(--accent-bg) 90%, transparent), transparent 72%),
+    radial-gradient(800px 360px at 0 0, color-mix(in srgb, var(--accent-bg) 55%, transparent), transparent 72%);
+}
+
+/* Entrada de la página: título y bloques del contenido en cascada. Los diálogos (.modal) no:
+   volverían a animarse cada vez que se abren. */
+@keyframes mp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes mp-fade { from { opacity: 0; } to { opacity: 1; } }
+.topbar-title > span { animation: mp-fade 300ms var(--ease) both; }
+.content > :not(.modal):not(script):not(style) { animation: mp-rise 420ms var(--ease) both; }
+.content > :nth-child(2) { animation-delay: 40ms; }
+.content > :nth-child(3) { animation-delay: 80ms; }
+.content > :nth-child(4) { animation-delay: 120ms; }
+.content > :nth-child(5) { animation-delay: 160ms; }
+.content > :nth-child(n+6) { animation-delay: 200ms; }
+.grid > *, .gauges > * { animation: mp-rise 420ms var(--ease) both; }
+.grid > :nth-child(2), .gauges > :nth-child(2) { animation-delay: 50ms; }
+.grid > :nth-child(3), .gauges > :nth-child(3) { animation-delay: 100ms; }
+.grid > :nth-child(n+4), .gauges > :nth-child(n+4) { animation-delay: 150ms; }
+.flash { animation: mp-rise 320ms var(--ease) both; }
+
+/* Menú lateral: barra de acento en la sección activa; los iconos se mueven un poco al pasar */
+.nav-item { position: relative; }
+.nav-item svg { transition: transform 160ms var(--ease), opacity 120ms var(--ease); }
+.nav-item:hover svg { transform: translateX(2px); opacity: 1; }
+@keyframes mp-bar-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.nav-item.active::before {
+  content: ""; position: absolute; left: -10px; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--accent); animation: mp-bar-in 260ms var(--ease) both;
+}
+html[data-sbmini="1"] .nav-item.active::before { left: -6px; }
+.brand-icon {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 82%, #fff) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 78%, #000) 100%);
+  transition: transform 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+a.brand-icon:hover { transform: rotate(-6deg) scale(1.06); box-shadow: 0 8px 18px -8px var(--accent); }
+
+/* Tarjetas de números y medidores: se elevan un poco al pasar el ratón */
+.stat, .gauge { transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease); }
+.stat:hover, .gauge:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.28); }
+
+/* Botones principales: un brillo que cruza al pasar el ratón */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform 600ms var(--ease);
+}
+.btn-primary:hover::after { transform: translateX(120%); }
+
+/* Diálogos: el fondo también aparece con un fundido */
+.modal.open { animation: mp-fade 180ms var(--ease) both; }
