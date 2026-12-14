@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{% endblock %} · MatiPanel</title>
+  {% include "_theme_head.html" %}
+{% include "_favicon.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <div class="login-theme">{% include "_theme_toggle.html" %}</div>
+
+  {#- Escena decorativa: red de servidores animada (login.js) y una terminal que se escribe sola.
+      Frases genéricas: la página es pública y no muestra datos reales del servidor. -#}
+  <section class="login-scene" aria-hidden="true">
+    <canvas id="login-net"></canvas>
+    <div class="login-scene-brand">
+      <div class="brand-icon">M</div>
+      <div><div class="login-scene-name">MatiPanel</div><div class="login-scene-sub">Administrador de servidor Linux</div></div>
+    </div>
+    <div class="login-scene-copy">
+      <h2>Tu servidor,<br>a la vista.</h2>
+      <p>Servicios, contenedores, despliegues, respaldos y seguridad en un solo lugar.</p>
+    </div>
+    <div class="login-term">
+      <div class="login-term-bar"><i></i><i></i><i></i><span>root@matipanel ~</span></div>
+      <div class="login-term-line"><span data-term></span><span class="login-cursor"></span></div>
+    </div>
+  </section>
+
+  <main class="login-side">
+    <div class="login-card" id="login-card">
+      <div class="login-narrow">
+        <div class="brand-icon big">M</div>
+        <div class="login-narrow-name">MatiPanel</div>
+        <div class="login-narrow-term"><span data-term></span><span class="login-cursor"></span></div>
+      </div>
+
+      {% block heading %}{% endblock %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}<div class="flash flash-{{ category }}" role="alert">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+
+      {% block card %}{% endblock %}
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

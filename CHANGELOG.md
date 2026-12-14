@@ -2,6 +2,17 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.22.0] - 2026-12-14
+
+### Mejorado
+- **Inicio de sesión renovado**, también en la verificación 2FA:
+  - **diseño en dos columnas**: a la izquierda, una red de servidores animada, donde viajan «paquetes» y los nodos laten al recibirlos, y una terminal que escribe comandos sola (frases de ejemplo: la página es pública y no muestra datos del servidor); a la derecha, el formulario, que entra con una animación suave;
+  - **mostrar u ocultar la contraseña** y aviso de **Bloq Mayús activado**;
+  - al enviar, el botón dice **Verificando…** con un indicador y no se puede pulsar dos veces;
+  - si el acceso falla, la tarjeta se sacude, **el usuario escrito se conserva** y el foco pasa a la contraseña;
+  - en móvil, una sola columna con la red de fondo;
+  - respeta el tema claro u oscuro y «reducir movimiento» (sistema o Apariencia). La animación se pausa con la pestaña oculta, y no usa nada externo.
+
 ## [0.21.0] - 2026-12-08
 
 ### Añadido

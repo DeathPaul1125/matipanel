@@ -1,43 +1,34 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Iniciar sesión · MatiPanel</title>
-  {% include "_theme_head.html" %}
-{% include "_favicon.html" %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body class="login-body">
-  <div class="login-theme">{% include "_theme_toggle.html" %}</div>
-  <div class="login-card">
-    <div class="login-brand">
-      <div class="brand-icon big">M</div>
-      <h1>MatiPanel</h1>
-      <p class="login-sub">Administrador de servidor Linux</p>
-    </div>
+{% extends "_login_base.html" %}
+{% block title %}Iniciar sesión{% endblock %}
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, msg in messages %}
-        <div class="flash flash-{{ category }}">{{ msg }}</div>
-      {% endfor %}
-    {% endwith %}
+{% block heading %}
+<h1 class="login-title">Iniciar sesión</h1>
+<p class="login-sub">Con tu cuenta Linux de este servidor</p>
+{% endblock %}
 
-    <form method="POST" class="login-form">
-      <label>
-        <span>Usuario</span>
-        <input type="text" name="username" required autofocus autocomplete="username">
-      </label>
-      <label>
-        <span>Contraseña</span>
-        <input type="password" name="password" required autocomplete="current-password">
-      </label>
-      <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
-    </form>
-
-    <p class="login-love">Hecho con 💙 para <b>Matías Aceituno</b></p>
-    <p class="login-foot">Usa las credenciales de tu cuenta Linux.<br>El usuario debe pertenecer al grupo <code>matipanel</code> o <code>sudo</code>.</p>
-    <p class="login-ver">MatiPanel v{{ PANEL_VERSION }}</p>
+{% block card %}
+{% set typed_user = request.form.get('username', '') %}
+<form method="POST" class="login-form" data-login-form>
+  <div class="login-field">
+    <label for="login-user">Usuario</label>
+    <input type="text" id="login-user" name="username" required autocomplete="username" value="{{ typed_user }}"
+           autocapitalize="off" spellcheck="false" {% if not typed_user %}autofocus{% endif %}>
   </div>
-</body>
-</html>
+  <div class="login-field">
+    <label for="login-pass">Contraseña</label>
+    <div class="login-pass">
+      <input type="password" id="login-pass" name="password" required autocomplete="current-password" {% if typed_user %}autofocus{% endif %}>
+      <button type="button" class="login-eye" data-eye="login-pass" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+        <svg class="i-show" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="i-hide" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.4 3.4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>
+      </button>
+    </div>
+    <p class="login-caps" data-caps hidden>Bloq Mayús está activado</p>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block" data-busy-text="Verificando…">Iniciar sesión</button>
+</form>
+
+<p class="login-love">Hecho con 💙 para <b>Matías Aceituno</b></p>
+<p class="login-foot">Usa las credenciales de tu cuenta Linux.<br>El usuario debe pertenecer al grupo <code>matipanel</code> o <code>sudo</code>.</p>
+<p class="login-ver">MatiPanel v{{ PANEL_VERSION }}</p>
+{% endblock %}
