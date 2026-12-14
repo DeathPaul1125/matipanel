@@ -1,92 +1,166 @@
-// MatiPanel — inicio de sesión: red de servidores animada, terminal que se escribe sola y ayudas del formulario.
+// MatiPanel — inicio de sesión: núcleo 3D animado (canvas), terminal que se escribe sola y ayudas del formulario.
 // Sin dependencias. Con «reducir movimiento» (sistema o Apariencia) todo queda quieto.
 (() => {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'off';
 
-  // ── Red: nodos que derivan despacio; de vez en cuando un paquete viaja por un enlace y el nodo late ──
-  const cv = document.getElementById('login-net');
+  // ── Núcleo: esfera 3D de puntos que gira, con enlaces, pulsos que la recorren y dos anillos con satélites ──
+  const cv = document.getElementById('login-orb');
   if (cv && cv.getContext) {
     const ctx = cv.getContext('2d');
-    const LINK = 160, MAX_PACKETS = 5;
-    let W = 0, H = 0, nodes = [], links = [], packets = [], pulses = [], col = {}, raf = 0, last = 0;
-    const css = n => getComputedStyle(root).getPropertyValue(n).trim();
-    const colors = () => { col = { node: css('--accent') || '#0E7C6B', line: css('--text-faint') || '#8A8983' }; };
+    const N = 380, LINK = 0.21, TILT = -0.38, MAX_PACKETS = 7;
+    const LABELS = [['nginx', 'docker', 'ssl'], ['respaldos', 'postgres', 'firewall']];
+    let W = 0, H = 0, R = 0, rot = 0, raf = 0, last = 0, pal = [], dark = false;
+    let tx = 0, ty = 0, mx = 0, my = 0;  // inclinación hacia el puntero (objetivo y actual)
+
+    // Puntos repartidos con la espiral de Fibonacci; enlaces entre vecinos cercanos (una vez, en la esfera unidad)
+    const pts = Array.from({ length: N }, (_, i) => {
+      const y = 1 - (i + 0.5) * 2 / N, r = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5));
+      return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, glow: 0, sx: 0, sy: 0, d: 0 };
+    });
+    const nb = pts.map(() => []), links = [];
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {  // ponytail: n² una sola vez al cargar (72k pares)
+      const a = pts[i], b = pts[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < LINK) { links.push([i, j]); nb[i].push(j); nb[j].push(i); }
+    }
+    let packets = [];
+
+    const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+    const theme = () => {
+      dark = root.dataset.theme === 'dark';
+      pal = (dark ? ['#34D399', '#22D3EE', '#60A5FA'] : ['#059669', '#0891B2', '#2563EB']).map(hex);
+    };
+    const mix = t => {  // degradado verde → cian → azul
+      const [a, b, k] = t < 0.5 ? [pal[0], pal[1], t * 2] : [pal[1], pal[2], t * 2 - 1];
+      return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+    };
 
     const size = () => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = r.width; H = r.height;
+      W = r.width; H = r.height; R = Math.min(W, H) * 0.34;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.max(14, Math.min(48, Math.round(W * H / 14000)));  // ponytail: n² enlaces, con 48 nodos sobra
-      nodes = Array.from({ length: n }, () => ({
-        x: Math.random() * W, y: Math.random() * H,
-        vx: (Math.random() - 0.5) * 0.018, vy: (Math.random() - 0.5) * 0.018,  // px por ms
-        r: 1.6 + Math.random() * 1.8,
-      }));
-      packets = []; pulses = [];
     };
 
-    const draw = () => {
+    // Rota (y luego inclina) un punto de la esfera unidad y lo proyecta con perspectiva
+    const project = (x, y, z, o, ry = rot + mx) => {
+      const rx = TILT + my;
+      const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+      const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+      const f = 3.2 / (3.2 + z2);
+      o.sx = W / 2 + x1 * R * f; o.sy = H / 2 + y2 * R * f; o.d = (1 - z2) / 2;  // d: 1 delante, 0 detrás
+      return o;
+    };
+
+    // Anillo k: círculo inclinado y girado en diagonal. No rota con la esfera (si lo hiciera, a
+    // ratos se vería de canto); solo sus satélites avanzan.
+    const ring = (k, t) => {
+      const inc = k ? 1.0 : -0.14, roll = k ? 0.6 : -0.16, rad = k ? 1.28 : 1.55, spin = t * (k ? -0.00011 : 0.00008);
+      const cr = Math.cos(roll), sr = Math.sin(roll);
+      return a => {
+        const x = Math.cos(a + spin) * rad, z0 = Math.sin(a + spin) * rad, y = -z0 * Math.sin(inc), z = z0 * Math.cos(inc);
+        return [x * cr - y * sr, x * sr + y * cr, z];
+      };
+    };
+    const rp = (f, a, o = {}) => project(...f(a), o, mx);
+
+    const drawRing = (f, front) => {
+      const o = {};
+      ctx.lineWidth = 1.2;
+      for (let s = 0; s < 96; s++) {
+        const a0 = s / 96 * Math.PI * 2, a1 = (s + 1) / 96 * Math.PI * 2;
+        const p = rp(f, a0), q = rp(f, a1, o);
+        if ((p.d > 0.5) !== front) continue;
+        ctx.globalAlpha = 0.1 + p.d * 0.35; ctx.strokeStyle = mix(s / 96);
+        ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(q.sx, q.sy); ctx.stroke();
+      }
+    };
+    const drawSats = (k, f, front, t) => {
+      ctx.font = '500 11px ' + (getComputedStyle(root).getPropertyValue('--mono') || 'monospace');
+      LABELS[k].forEach((label, i) => {
+        const p = rp(f, i / 3 * Math.PI * 2 + k);
+        if ((p.d > 0.5) !== front) return;
+        const c = mix(k ? 0.85 : 0.25), s = 4 + p.d * 3;
+        ctx.globalAlpha = 0.25 + p.d * 0.75;
+        ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 14 * p.d;
+        ctx.beginPath(); ctx.roundRect(p.sx - s, p.sy - s, s * 2, s * 2, 2.5); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 0.15 + p.d * 0.8;
+        ctx.fillStyle = dark ? '#DDEBE7' : '#25403A';
+        ctx.fillText(label, p.sx + s + 6, p.sy + 4);
+      });
+    };
+
+    const draw = t => {
       ctx.clearRect(0, 0, W, H);
-      links = [];
-      ctx.lineWidth = 1; ctx.strokeStyle = col.line;
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d >= LINK) continue;
-          links.push([i, j]);
-          ctx.globalAlpha = (1 - d / LINK) * 0.32;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      // Halo del núcleo
+      const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R * 1.5);
+      g.addColorStop(0, `rgba(${pal[1].join(',')},${dark ? 0.22 : 0.16})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      const r0 = ring(0, t), r1 = ring(1, t);
+      drawRing(r0, false); drawRing(r1, false); drawSats(0, r0, false, t); drawSats(1, r1, false, t);
+
+      for (const p of pts) project(p.x, p.y, p.z, p);
+      ctx.lineWidth = 0.8;
+      for (const [i, j] of links) {
+        const a = pts[i], b = pts[j], d = (a.d + b.d) / 2;
+        ctx.globalAlpha = d * d * (dark ? 0.42 : 0.34); ctx.strokeStyle = mix((a.y + 1) / 2);
+        ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      }
+      for (const p of pts) {
+        const c = mix((p.y + 1) / 2);
+        ctx.fillStyle = c; ctx.globalAlpha = 0.18 + p.d * 0.8;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, 0.7 + p.d * 1.5 + p.glow * 2.5, 0, Math.PI * 2); ctx.fill();
+        if (p.glow > 0.02) {  // latido del nodo al que llegó un pulso
+          ctx.globalAlpha = p.glow * 0.6 * p.d; ctx.strokeStyle = c; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, 3 + (1 - p.glow) * 16, 0, Math.PI * 2); ctx.stroke();
         }
       }
-      ctx.fillStyle = col.node; ctx.strokeStyle = col.node;
-      for (const p of pulses) {  // latido: un anillo que crece y se apaga
-        const k = p.age / 1400;
-        ctx.globalAlpha = (1 - k) * 0.55; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(p.n.x, p.n.y, 3 + k * 22, 0, Math.PI * 2); ctx.stroke();
+      for (const k of packets) {  // pulso con estela
+        const a = pts[k.path[k.i]], b = pts[k.path[k.i + 1]];
+        const x = a.sx + (b.sx - a.sx) * k.t, y = a.sy + (b.sy - a.sy) * k.t, d = a.d + (b.d - a.d) * k.t;
+        ctx.strokeStyle = ctx.fillStyle = mix((a.y + 1) / 2); ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.5 * d; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(x, y); ctx.stroke();
+        ctx.globalAlpha = 0.25 * d; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = d; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
       }
-      for (const n of nodes) {
-        ctx.globalAlpha = 0.85;
-        ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
-      }
-      for (const p of packets) {  // el paquete: un punto brillante con halo
-        const x = p.a.x + (p.b.x - p.a.x) * p.t, y = p.a.y + (p.b.y - p.a.y) * p.t;
-        ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
-      }
+
+      drawRing(r0, true); drawRing(r1, true); drawSats(0, r0, true, t); drawSats(1, r1, true, t);
       ctx.globalAlpha = 1;
     };
 
     const step = now => {
       const dt = Math.min(48, now - (last || now)); last = now;
-      for (const n of nodes) {
-        n.x += n.vx * dt; n.y += n.vy * dt;
-        if (n.x < 0 || n.x > W) n.vx *= -1;
-        if (n.y < 0 || n.y > H) n.vy *= -1;
+      rot += dt * 0.00016;
+      mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
+      for (const p of pts) p.glow = Math.max(0, p.glow - dt / 1100);
+      if (packets.length < MAX_PACKETS && Math.random() < dt / 420) {  // nuevo pulso: un paseo de 4–8 saltos
+        let i = Math.floor(Math.random() * N); const path = [i];
+        for (let h = 0, n = 4 + Math.floor(Math.random() * 5); h < n && nb[i].length; h++) path.push(i = nb[i][Math.floor(Math.random() * nb[i].length)]);
+        if (path.length > 1) packets.push({ path, i: 0, t: 0 });
       }
-      if (links.length && packets.length < MAX_PACKETS && Math.random() < dt / 650) {
-        const [i, j] = links[Math.floor(Math.random() * links.length)], fwd = Math.random() < 0.5;
-        packets.push({ a: nodes[fwd ? i : j], b: nodes[fwd ? j : i], t: 0, dur: 900 + Math.random() * 900 });
-      }
-      packets = packets.filter(p => {
-        p.t += dt / p.dur;
-        if (p.t < 1) return true;
-        pulses.push({ n: p.b, age: 0 });
+      packets = packets.filter(k => {
+        k.t += dt / 260;
+        if (k.t < 1) return true;
+        k.t = 0; k.i++;
+        if (k.i < k.path.length - 1) return true;
+        pts[k.path[k.i]].glow = 1;
         return false;
       });
-      pulses = pulses.filter(p => (p.age += dt) < 1400);
-      draw();
+      draw(now);
       raf = requestAnimationFrame(step);
     };
 
     const start = () => { if (!reduce && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(step); } };
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    window.addEventListener('pointermove', e => { tx = (e.clientX / innerWidth - 0.5) * 0.5; ty = (e.clientY / innerHeight - 0.5) * 0.3; });
     let rt = 0;
-    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); draw(); }, 150); });
-    window.addEventListener('themechange', () => { colors(); draw(); });
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); draw(0); }, 150); });
+    window.addEventListener('themechange', () => { theme(); draw(0); });
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-    colors(); size(); draw(); start();
+    theme(); size(); draw(0); start();
   }
 
   // ── Terminal: escribe un comando, muestra su resultado, espera y pasa al siguiente ──
@@ -113,61 +187,6 @@
           for (let i = 0; i <= cmd.length; i++) { paint(cmd.slice(0, i)); await wait(38 + Math.random() * 55); }
           await wait(420); paint(cmd, out);
           await wait(2600); paint(''); await wait(350);
-        }
-      })();
-    }
-  }
-
-  // ── Escena: terminal del monitor con datos ficticios (la página es pública: nada real del servidor) ──
-  const feed = document.querySelector('[data-feed]'), monitor = document.querySelector('[data-monitor]');
-  if (feed) {
-    const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-    const pick = a => a[rnd(0, a.length - 1)];
-    const meter = (name, v) => [[name.padEnd(6), 'dim'], ['█'.repeat(Math.round(v / 10)) + '░'.repeat(10 - Math.round(v / 10)), v > 80 ? 'warn' : 'bar'], [String(v).padStart(4) + '%', '']];
-    const now = () => new Date().toTimeString().slice(0, 8);
-    const APPS = ['web', 'api', 'worker', 'postgres', 'redis', 'nginx'];
-    const SCRIPTS = [
-      ['matipanel status', () => [meter('CPU', rnd(6, 48)), meter('RAM', rnd(38, 74)), meter('Disco', rnd(22, 64)),
-        [['● ', 'ok'], ['nginx  ', ''], ['● ', 'ok'], ['docker  ', ''], ['● ', 'ok'], ['ufw', '']]], 170],
-      ['docker ps', () => APPS.slice(0, 4).map(a => [[a.padEnd(10), 'blue'], ['Up ' + rnd(2, 40) + ' días', 'ok'], [a === 'web' || a === 'api' ? ' (healthy)' : '', 'dim']]), 150],
-      ['tail -f access.log', () => Array.from({ length: 5 }, () => {
-        const code = pick([200, 200, 200, 200, 304, 201, 404]);
-        return [[now() + ' ', 'dim'], [pick(['GET /', 'GET /api/stats', 'POST /api/login', 'GET /app.js', 'GET /img/logo.svg']).padEnd(16), ''], [' ' + code, code < 400 ? 'ok' : 'warn'], [' ' + rnd(2, 90) + 'ms', 'dim']];
-      }), 420],
-      ['matipanel backup --apps', () => [...APPS.slice(0, 3).map(a => [['→ ', 'dim'], [(a + ' ').padEnd(12, '.'), ''], [' ✓', 'ok']]),
-        [['✓ respaldo listo en ' + rnd(14, 70) + ' s', 'ok']]], 380],
-      ['ufw status', () => [[['Estado: ', 'dim'], ['activo', 'ok']], [['22/tcp   ', ''], ['ALLOW', 'ok']], [['443/tcp  ', ''], ['ALLOW', 'ok']]], 160],
-    ];
-    const line = segs => {
-      const d = document.createElement('div');
-      for (const [t, c] of segs) { const s = document.createElement('span'); if (c) s.className = c; s.textContent = t; d.appendChild(s); }
-      feed.appendChild(d);
-      while (feed.children.length > 14) feed.firstChild.remove();
-      return d;
-    };
-    const cursor = document.createElement('span'); cursor.className = 'login-cursor';
-    if (reduce) {
-      for (const [cmd, out] of SCRIPTS.slice(0, 2)) { line([['$ ', 'p'], [cmd, '']]); out().forEach(line); }
-    } else {
-      const wait = ms => new Promise(r => setTimeout(r, ms));
-      // Cada contenedor que llega al monitor: destello y una línea de «desplegado».
-      let queued = 0;
-      document.querySelectorAll('[data-box]').forEach(b => b.addEventListener('animationiteration', () => {
-        monitor.classList.remove('hit'); void monitor.offsetWidth; monitor.classList.add('hit');
-        setTimeout(() => monitor.classList.remove('hit'), 260);
-        queued++;
-      }));
-      (async () => {
-        for (let k = 0; ; k = (k + 1) % SCRIPTS.length) {
-          const [cmd, out, gap] = SCRIPTS[k];
-          const l = line([['$ ', 'p'], ['', '']]), typed = l.lastChild;
-          l.appendChild(cursor);
-          for (let i = 1; i <= cmd.length; i++) { typed.textContent = cmd.slice(0, i); await wait(35 + Math.random() * 50); }
-          await wait(300); cursor.remove();
-          for (const segs of out()) { line(segs); await wait(gap * (0.6 + Math.random() * 0.8)); }
-          if (queued) { line([['⇣ ', 'blue'], ['contenedor ' + pick(APPS) + ' desplegado', ''], [' ✓', 'ok']]); queued = 0; }
-          const idle = line([['$ ', 'p']]); idle.appendChild(cursor);
-          await wait(1900); idle.remove();
         }
       })();
     }

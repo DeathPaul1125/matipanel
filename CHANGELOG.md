@@ -22,11 +22,12 @@ Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publ
 
   Todo sale del color de acento elegido en **Apariencia**.
 - **Login rediseñado otra vez («aurora»):**
-  - fondo con manchas de color que se mueven despacio, una malla de puntos y la red animada;
-  - titular con degradado y una **escena animada**:
-    - un **rack de servidores** con LEDs que parpadean a ritmos distintos;
-    - **contenedores** que salen del rack y viajan por un haz de luz hasta un **monitor**, que destella al recibirlos;
-    - en el monitor, una **terminal con datos en vivo**: medidores de CPU, RAM y disco, `docker ps`, el log de nginx, un respaldo y el firewall. Son datos de ejemplo, porque la página es pública;
+  - fondo con manchas de color que se mueven despacio y una malla de puntos;
+  - titular con degradado y un **núcleo 3D animado** dibujado en el navegador (sin imágenes):
+    - una esfera de puntos de luz que gira despacio, con enlaces entre vecinos;
+    - **pulsos de datos** que recorren la superficie y hacen latir el nodo al que llegan;
+    - dos **anillos orbitales** con satélites (nginx, docker, ssl, respaldos, postgres, firewall) que pasan por delante y por detrás de la esfera;
+    - se inclina un poco siguiendo el ratón;
   - tarjeta de vidrio con borde en degradado, campos con icono y **botón en degradado** con flecha;
   - se ve bien **en modo claro** (antes quedaba lavado) y en el móvil; el aviso «Conexión segura» solo aparece en HTTPS.
 
