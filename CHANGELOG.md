@@ -21,17 +21,16 @@ Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publ
   - **botón principal en degradado**, como el del login.
 
   Todo sale del color de acento elegido en **Apariencia**.
-- **Login rediseñado otra vez («aurora»):**
-  - fondo con manchas de color que se mueven despacio y una malla de puntos;
-  - titular con degradado y un **núcleo 3D animado** dibujado en el navegador (sin imágenes):
-    - una esfera de puntos de luz que gira despacio, con enlaces entre vecinos;
-    - **pulsos de datos** que recorren la superficie y hacen latir el nodo al que llegan;
-    - dos **anillos orbitales** con satélites (nginx, docker, ssl, respaldos, postgres, firewall) que pasan por delante y por detrás de la esfera;
-    - se inclina un poco siguiendo el ratón;
-  - tarjeta de vidrio con borde en degradado, campos con icono y **botón en degradado** con flecha;
-  - se ve bien **en modo claro** (antes quedaba lavado) y en el móvil; el aviso «Conexión segura» solo aparece en HTTPS.
+- **Login con seis estilos a elegir y textos propios** (Apariencia → **Pantalla de inicio de sesión**, solo administradores; vale para todos los usuarios):
+  - **Aurora** (predeterminado): manchas de color que se mueven, red animada, fichas y una terminal que escribe sola;
+  - **Núcleo 3D**: esfera de puntos de luz que gira, con pulsos de datos y dos anillos con satélites (nginx, docker…);
+  - **Ondas**: capas de ondas de luz que fluyen por la parte baja de la pantalla;
+  - **Fluido**: colores intensos que se mezclan, con la tarjeta de cristal al centro;
+  - **Terminal**: consola de fósforo verde, siempre oscura, con el arranque del sistema corriendo detrás;
+  - **Minimalista**: limpio y sin animaciones.
 
-  Todo respeta **Apariencia → Movimiento** y «reducir movimiento» del sistema: con cualquiera de los dos, nada se anima.
+  Cada estilo tiene **vista previa** (abre el login con ese estilo sin guardarlo). También se pueden cambiar los **textos**: el lema bajo el nombre, el titular (dos líneas, la segunda resaltada), la descripción y el título y subtítulo de la tarjeta. Se guardan en `prefs.json`, así que entran en los respaldos del panel.
+- **Login renovado en todos los estilos**: tarjeta de cristal con borde en degradado, campos con icono y botón en degradado con flecha; se ve bien **en modo claro** (antes quedaba lavado) y en el móvil; el aviso «Conexión cifrada» solo aparece en HTTPS.
 
 ### Corregido
 - Archivos de contenedores: los mensajes «Elige un contenedor» y «No hay contenedores en marcha» ocupan todo el ancho de la tabla. Desde que hay casillas, ocupaban una columna menos.

@@ -1,8 +1,147 @@
-// MatiPanel — inicio de sesión: núcleo 3D animado (canvas), terminal que se escribe sola y ayudas del formulario.
+// MatiPanel — inicio de sesión: el fondo animado de cada estilo (red, ondas, arranque, núcleo 3D), la terminal
+// que se escribe sola y las ayudas del formulario. Cada parte solo corre si su elemento está en la página.
 // Sin dependencias. Con «reducir movimiento» (sistema o Apariencia) todo queda quieto.
 (() => {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'off';
+
+  // Bucle de animación común: corre solo con movimiento permitido y con la pestaña visible.
+  const loop = (frame, onResize, onTheme) => {
+    let raf = 0, last = 0, rt = 0;
+    const step = now => { const dt = Math.min(48, now - (last || now)); last = now; frame(dt, now); raf = requestAnimationFrame(step); };
+    const start = () => { if (!reduce && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(step); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(onResize, 150); });
+    window.addEventListener('themechange', onTheme);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    start();
+  };
+  const fit = cv => {  // ajusta el canvas a su tamaño en pantalla y a la densidad de píxeles
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [r.width, r.height];
+  };
+  const css = n => getComputedStyle(root).getPropertyValue(n).trim();
+
+  // ── Aurora: red de nodos que derivan; de vez en cuando un paquete viaja por un enlace y el nodo late ──
+  const net = document.getElementById('login-net');
+  if (net && net.getContext) {
+    const ctx = net.getContext('2d'), LINK = 160, MAX_PACKETS = 5;
+    let W = 0, H = 0, nodes = [], links = [], packets = [], pulses = [], col = {};
+    const colors = () => { col = { node: css('--accent') || '#0E7C6B', line: css('--text-faint') || '#8A8983' }; };
+    const size = () => {
+      [W, H] = fit(net);
+      const n = Math.max(14, Math.min(48, Math.round(W * H / 14000)));  // ponytail: n² enlaces, con 48 nodos sobra
+      nodes = Array.from({ length: n }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.018, vy: (Math.random() - 0.5) * 0.018, r: 1.6 + Math.random() * 1.8,
+      }));
+      packets = []; pulses = [];
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+      links = [];
+      ctx.lineWidth = 1; ctx.strokeStyle = col.line;
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d >= LINK) continue;
+        links.push([i, j]);
+        ctx.globalAlpha = (1 - d / LINK) * 0.32;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.fillStyle = col.node; ctx.strokeStyle = col.node;
+      for (const p of pulses) {
+        const k = p.age / 1400;
+        ctx.globalAlpha = (1 - k) * 0.55; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.n.x, p.n.y, 3 + k * 22, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (const n of nodes) { ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill(); }
+      for (const p of packets) {
+        const x = p.a.x + (p.b.x - p.a.x) * p.t, y = p.a.y + (p.b.y - p.a.y) * p.t;
+        ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    colors(); size(); draw();
+    loop(dt => {
+      for (const n of nodes) {
+        n.x += n.vx * dt; n.y += n.vy * dt;
+        if (n.x < 0 || n.x > W) n.vx *= -1;
+        if (n.y < 0 || n.y > H) n.vy *= -1;
+      }
+      if (links.length && packets.length < MAX_PACKETS && Math.random() < dt / 650) {
+        const [i, j] = links[Math.floor(Math.random() * links.length)], fwd = Math.random() < 0.5;
+        packets.push({ a: nodes[fwd ? i : j], b: nodes[fwd ? j : i], t: 0, dur: 900 + Math.random() * 900 });
+      }
+      packets = packets.filter(p => { p.t += dt / p.dur; if (p.t < 1) return true; pulses.push({ n: p.b, age: 0 }); return false; });
+      pulses = pulses.filter(p => (p.age += dt) < 1400);
+      draw();
+    }, () => { size(); draw(); }, () => { colors(); draw(); });
+  }
+
+  // ── Ondas: cinco capas de ondas translúcidas que fluyen a distinto ritmo por la parte baja ──
+  const waves = document.getElementById('login-waves');
+  if (waves && waves.getContext) {
+    const ctx = waves.getContext('2d');
+    let W = 0, H = 0, t = 0, cols = [];
+    const LAYERS = [  // altura base (fracción de H), amplitud, longitud de onda, velocidad, color
+      [0.62, 34, 0.0032, 0.00022, 0], [0.68, 42, 0.0024, -0.00016, 1], [0.74, 30, 0.0040, 0.00030, 2],
+      [0.80, 38, 0.0028, -0.00024, 0], [0.87, 26, 0.0036, 0.00034, 1],
+    ];
+    const colors = () => {
+      const dark = root.dataset.theme === 'dark';
+      cols = dark ? ['16,185,129', '6,182,212', '59,130,246'] : ['52,211,153', '34,211,238', '96,165,250'];
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+      LAYERS.forEach(([base, amp, len, speed, c], i) => {
+        const y0 = H * base, ph = t * speed * 1000;
+        const g = ctx.createLinearGradient(0, y0 - amp, 0, H);
+        g.addColorStop(0, `rgba(${cols[c]},${0.34 - i * 0.03})`); g.addColorStop(1, `rgba(${cols[c]},0.02)`);
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 8; x += 8) {
+          const y = y0 + Math.sin(x * len + ph) * amp + Math.sin(x * len * 2.3 - ph * 0.7 + i) * amp * 0.35;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+        // cresta: una línea fina y brillante encima de cada onda
+        ctx.beginPath();
+        for (let x = 0; x <= W + 8; x += 8) {
+          const y = y0 + Math.sin(x * len + ph) * amp + Math.sin(x * len * 2.3 - ph * 0.7 + i) * amp * 0.35;
+          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(${cols[c]},${0.55 - i * 0.06})`; ctx.lineWidth = 1.2; ctx.stroke();
+      });
+    };
+    colors(); [W, H] = fit(waves); draw();
+    loop(dt => { t += dt / 1000; draw(); }, () => { [W, H] = fit(waves); draw(); }, () => { colors(); draw(); });
+  }
+
+  // ── Terminal: el arranque del sistema corre detrás (mensajes genéricos, no del servidor real) ──
+  const boot = document.querySelector('[data-boot]');
+  if (boot) {
+    const UNITS = ['systemd-journald', 'networking', 'ssh', 'nginx', 'docker', 'containerd', 'cron', 'ufw',
+      'fail2ban', 'postgresql', 'redis-server', 'matipanel', 'certbot.timer', 'chrony', 'rsyslog', 'unattended-upgrades'];
+    const MSGS = [() => ['ok', 'Started ' + pick(UNITS) + '.service'], () => ['ok', 'Reached target ' + pick(['Network', 'Multi-User System', 'Timers', 'Sockets']) + '.'],
+      () => ['ok', 'Mounted ' + pick(['/boot', '/var', '/srv/data', '/home']) + '.'], () => ['', 'eth0: link up, 1000 Mbps full duplex'],
+      () => ['ok', 'Listening on ' + pick(['docker.socket', 'ssh.socket', 'dbus.socket']) + '.'], () => ['', 'docker0: port ' + rnd(1, 9) + ' entered forwarding state']];
+    const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const pick = a => a[rnd(0, a.length - 1)];
+    let clock = rnd(1, 4) + Math.random();
+    const add = () => {
+      const [kind, text] = pick(MSGS)(), d = document.createElement('div');
+      clock += Math.random() * 0.9;
+      d.textContent = `[${clock.toFixed(6).padStart(12)}] `;
+      if (kind) { const b = document.createElement('b'); b.textContent = '[  OK  ] '; d.appendChild(b); }
+      d.appendChild(document.createTextNode(text));
+      boot.appendChild(d);
+      while (boot.children.length > 60) boot.firstChild.remove();
+    };
+    for (let i = 0; i < 40; i++) add();
+    if (!reduce) (function tick() { add(); setTimeout(tick, 180 + Math.random() * 900); })();
+  }
 
   // ── Núcleo: esfera 3D de puntos que gira, con enlaces, pulsos que la recorren y dos anillos con satélites ──
   const cv = document.getElementById('login-orb');

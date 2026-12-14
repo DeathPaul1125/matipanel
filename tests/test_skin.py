@@ -26,4 +26,23 @@ assert json.load(open(TMPD + "/p.json"))["admin"]["skin"] == "moderno"
 r = c.post("/apariencia/api", json={"skin": '"><script>'}, headers=H).get_json()  # fuera de la lista blanca
 assert r["prefs"]["skin"] == "clasico", r
 css = app.test_client().get("/static/css/style.css"); assert b'html[data-skin="moderno"]' in css.data; css.close()
+
+# Pantalla de inicio de sesión: global; estilo de la lista blanca, textos limpios y solo administradores
+anon = app.test_client()
+assert 'ls-aurora' in anon.get("/login").get_data(as_text=True)  # predeterminado
+r = c.post("/apariencia/login", json={"style": "terminal", "head1": "Hola <b>SENABED</b>"}, headers=H).get_json()
+assert r["ok"] and r["look"]["style"] == "terminal", r
+html = anon.get("/login").get_data(as_text=True)
+assert "ls-terminal" in html and "data-boot" in html and "Hola &lt;b&gt;SENABED&lt;/b&gt;" in html  # escapado
+assert "ls-ondas" in anon.get("/login?estilo=ondas").get_data(as_text=True)      # vista previa
+assert "ls-terminal" in anon.get("/login?estilo=x").get_data(as_text=True)       # fuera de lista: el guardado
+assert c.post("/apariencia/login", json={"style": "nope"}, headers=H).get_json()["look"]["style"] == "aurora"
+json.dump({"default": "admin", "users": {"admin": {"role": "admin", "modules": []}, "ana": {"role": "custom", "modules": []}}},
+          open(TMPD + "/roles.json", "w"))
+ana = app.test_client()
+with ana.session_transaction() as ss:
+    ss["_user_id"] = "ana"; ss["_fresh"] = True
+assert ana.post("/apariencia/login", json={"style": "terminal"}, headers=H).status_code == 403
+assert "Pantalla de inicio de sesión" not in ana.get("/apariencia/").get_data(as_text=True)
+assert "Pantalla de inicio de sesión" in c.get("/apariencia/").get_data(as_text=True)
 print("skin ok")

@@ -73,6 +73,47 @@
     <div class="seg" data-pref="range"><button data-v="300">5 min</button><button data-v="900">15 min</button><button data-v="3600">1 h</button><button data-v="21600">6 h</button><button data-v="86400">24 h</button><button data-v="604800">7 días</button></div></div>
 </div>
 
+{% if is_admin %}
+{#- Pantalla de inicio de sesión: global (se ve antes de entrar), así que solo la cambia un administrador -#}
+{%- set LP = {
+  'aurora': ('split', 'radial-gradient(60% 90% at 15% 10%, #A7F3D0, transparent 70%), radial-gradient(50% 80% at 90% 0, #BFDBFE, transparent 70%), #F4F8F7', 'Aurora, red animada y terminal'),
+  'nucleo': ('split', 'radial-gradient(circle at 32% 55%, transparent 0 15px, #5EEAD4 16px 17px, transparent 18px), radial-gradient(circle at 32% 55%, rgba(34,211,238,.35), transparent 40%), #0A1A17', 'Esfera 3D de puntos con órbitas'),
+  'ondas': ('split', 'linear-gradient(180deg, #F4F8F7 52%, #A7F3D0 52% 66%, #67E8F9 66% 82%, #93C5FD 82%)', 'Ondas de luz que fluyen abajo'),
+  'fluido': ('', 'radial-gradient(70% 90% at 10% 10%, #34D399, transparent 70%), radial-gradient(70% 90% at 90% 90%, #A78BFA, transparent 70%), radial-gradient(60% 80% at 90% 0, #38BDF8, transparent 70%), #ECFEFF', 'Colores intensos, tarjeta al centro'),
+  'terminal': ('term', 'repeating-linear-gradient(180deg, rgba(74,222,128,.22) 0 1px, transparent 1px 5px), #030806', 'Consola verde con arranque del sistema'),
+  'minimal': ('', 'var(--surface-2)', 'Limpio, sin animaciones'),
+} %}
+<div class="card" id="login-look">
+  <div class="card-head"><h3>Pantalla de inicio de sesión</h3><span class="muted small">Para todos los usuarios · solo administradores</span></div>
+  <div class="opts" id="login-styles">
+    {%- for key, name in login_styles.items() %}{% set lp = LP[key] %}
+    <div class="opt" data-login-style="{{ key }}" role="button" tabindex="0">
+      <span class="opt-preview lp {{ lp[0] }}" style="background:{{ lp[1] }}"><u></u></span>
+      {{ name }}<small class="muted">{{ lp[2] }}</small>
+      <a class="small" href="{{ url_for('auth.login', estilo=key) }}" target="_blank" rel="noopener">Vista previa ↗</a>
+    </div>
+    {%- endfor %}
+  </div>
+  <form id="login-texts" style="margin-top:14px;">
+    {%- set LABELS = {'tagline': 'Lema bajo el nombre', 'head1': 'Titular (1.ª línea)', 'head2': 'Titular (2.ª línea, resaltada)',
+                      'lead': 'Descripción', 'title': 'Título de la tarjeta', 'subtitle': 'Subtítulo de la tarjeta'} %}
+    {%- for key, spec in login_texts.items() %}{% set default, maxlen = spec %}
+    <div class="pref-row"><span>{{ LABELS[key] }}</span>
+      {%- if key == 'lead' %}
+      <textarea class="input" name="{{ key }}" rows="2" style="font: inherit; height: auto;" maxlength="{{ maxlen }}" placeholder="{{ default }}">{{ login_look[key] }}</textarea>
+      {%- else %}
+      <input class="input" name="{{ key }}" maxlength="{{ maxlen }}" placeholder="{{ default }}" value="{{ login_look[key] }}">
+      {%- endif %}
+    </div>
+    {%- endfor %}
+    <div class="toolbar" style="justify-content:flex-end; margin-top:10px;">
+      <button type="button" class="btn" id="login-reset">Restablecer login</button>
+      <button type="submit" class="btn btn-primary">Guardar textos</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
 <div class="toolbar" style="justify-content:flex-end;">
   <button class="btn" onclick="resetAll()">Restablecer apariencia</button>
 </div>
@@ -161,5 +202,33 @@ async function resetAll() {
 }
 
 render();
+{% if is_admin %}
+// Pantalla de inicio de sesión (global): estilo al tocar la tarjeta; textos con «Guardar textos»
+(() => {
+  const LOGIN_API = "{{ url_for('appearance.save_login') }}";
+  const L = {{ login_look|tojson }};
+  const form = $('login-texts');
+  const mark = () => document.querySelectorAll('[data-login-style]').forEach(o => o.classList.toggle('active', o.dataset.loginStyle === L.style));
+  const send = async (patch, msg) => {
+    const d = await postJSON(LOGIN_API, patch);
+    if (!d.ok) return ui.alert(d.error, { title: 'No se pudo guardar', icon: 'error' });
+    Object.assign(L, d.look);
+    for (const el of form.elements) if (el.name) el.value = L[el.name];
+    mark(); ui.toast(msg, 'success', 1600);
+  };
+  const texts = () => Object.fromEntries([...form.elements].filter(el => el.name).map(el => [el.name, el.value]));
+  document.querySelectorAll('[data-login-style]').forEach(o => {
+    const pickIt = e => { if (e.target.closest('a')) return; send({ ...texts(), style: o.dataset.loginStyle }, 'Estilo del login guardado'); };
+    o.addEventListener('click', pickIt);
+    o.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickIt(e); } });
+  });
+  form.addEventListener('submit', e => { e.preventDefault(); send({ ...texts(), style: L.style }, 'Textos del login guardados'); });
+  $('login-reset').addEventListener('click', async () => {
+    if (!await ui.confirm('El login vuelve al estilo Aurora con los textos originales.', { title: 'Restablecer login', confirmText: 'Restablecer' })) return;
+    send({ reset: true }, 'Login restablecido');
+  });
+  mark();
+})();
+{% endif %}
 </script>
 {% endblock %}

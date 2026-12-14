@@ -137,6 +137,18 @@ def _start_session(username):
     notify_checks.login(username, request.remote_addr or "?", request.headers.get("User-Agent", ""))
 
 
+@auth_bp.context_processor
+def _login_look():
+    """Estilo y textos del login (Apariencia). ?estilo=… solo cambia el aspecto de esta vista: es para
+    previsualizar y no expone nada (lista blanca)."""
+    from . import prefs
+    look = prefs.login_get()
+    preview = request.args.get("estilo")
+    if preview in prefs.LOGIN_STYLES:
+        look["style"] = preview
+    return {"look": look, "look_centered": look["style"] in prefs.LOGIN_CENTERED}
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":

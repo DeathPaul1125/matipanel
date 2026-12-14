@@ -77,6 +77,51 @@ def clean(p):
 def save(username, prefs):
     data = _load_all()
     data[username] = clean(prefs)
+    _write(data)
+    return data[username]
+
+
+# ── Pantalla de inicio de sesión: estilo y textos. Son globales (el login se ve antes de saber quién
+# entra) y los cambia un administrador. Van en el mismo prefs.json bajo una clave que no puede ser un
+# nombre de usuario Linux (roles.USER_RE no admite «*»), así que también entran en los respaldos del panel.
+LOGIN_KEY = "*login"
+LOGIN_STYLES = {"aurora": "Aurora", "nucleo": "Núcleo 3D", "ondas": "Ondas", "fluido": "Fluido",
+                "terminal": "Terminal", "minimal": "Minimalista"}
+LOGIN_CENTERED = ("fluido", "terminal", "minimal")  # una sola columna, el texto encima de la tarjeta
+LOGIN_TEXTS = {  # campo: (predeterminado, largo máximo)
+    "tagline": ("Administrador de servidor Linux", 60),
+    "head1": ("Tu servidor,", 40),
+    "head2": ("a la vista.", 40),
+    "lead": ("Servicios, contenedores, despliegues, respaldos y seguridad en un solo lugar.", 180),
+    "title": ("Bienvenido de nuevo", 50),
+    "subtitle": ("Inicia sesión con tu cuenta Linux de este servidor", 120),
+}
+_CTRL = re.compile(r"[\x00-\x1f\x7f]+")
+
+
+def login_clean(p):
+    """Estilo de la lista blanca; textos sin caracteres de control, recortados; vacío → predeterminado.
+    No hace falta escapar: Jinja escapa al pintar."""
+    p = p if isinstance(p, dict) else {}
+    out = {"style": p["style"] if p.get("style") in LOGIN_STYLES else "aurora"}
+    for key, (default, maxlen) in LOGIN_TEXTS.items():
+        text = _CTRL.sub(" ", str(p.get(key) or "")).strip()[:maxlen].strip()
+        out[key] = text or default
+    return out
+
+
+def login_get():
+    return login_clean(_load_all().get(LOGIN_KEY))
+
+
+def login_save(p):
+    data = _load_all()
+    data[LOGIN_KEY] = login_clean(p)
+    _write(data)
+    return data[LOGIN_KEY]
+
+
+def _write(data):
     STORE_PATH.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = STORE_PATH.with_suffix(".tmp")
     try:
@@ -88,7 +133,6 @@ def save(username, prefs):
         json.dump(data, f, indent=2)
     os.chmod(tmp, 0o600)
     os.replace(tmp, STORE_PATH)
-    return data[username]
 
 
 def _luminance(hex_color):
@@ -135,4 +179,8 @@ if __name__ == "__main__":
     assert "--sb-text:#16181c" in css(clean({"sidebar": "#F5F5F0"}))  # color claro → texto oscuro
     assert css(clean({"sidebar": "light"})) == ""
     assert clean({"skin": "moderno"})["skin"] == "moderno" and clean({"skin": "x\"><script>"})["skin"] == "clasico"
+    lc = login_clean({"style": "x", "head1": "  Hola\n<b>mundo</b> ", "lead": "a" * 999, "title": "\x00"})
+    assert lc["style"] == "aurora" and lc["head1"] == "Hola <b>mundo</b>" and len(lc["lead"]) == 180
+    assert lc["title"] == LOGIN_TEXTS["title"][0] and login_clean(None)["style"] == "aurora"
+    assert login_clean({"style": "terminal"})["style"] == "terminal"
     print("ok")

@@ -672,6 +672,119 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 15
 }
 @media (max-width: 440px) { .login-card { padding: 30px 22px 22px; } }
 
+/* ── Estilos del login (Apariencia → Pantalla de inicio de sesión; clase ls-* en <body>) ── */
+
+/* Aurora: red animada de fondo, fichas y una terminal de una línea */
+.login-bg canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: .75;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 42%, transparent 62%);
+  mask-image: linear-gradient(90deg, #000 0, #000 42%, transparent 62%);
+}
+.login-chips { list-style: none; padding: 0; margin: 0 0 30px; display: flex; flex-wrap: wrap; gap: 8px; }
+.login-chips li {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 500; color: var(--lg-ink);
+  background: var(--lg-card); border: 1px solid var(--lg-card-line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.login-chips svg { color: var(--accent-text); }
+.login-term {
+  width: min(480px, 100%); border-radius: 14px; overflow: hidden;
+  background: color-mix(in srgb, #0B1512 88%, transparent); border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 24px 50px -24px rgba(6, 40, 32, .55);
+}
+.login-term-bar, .login-card-bar { display: flex; align-items: center; gap: 6px; padding: 9px 13px; border-bottom: 1px solid rgba(255, 255, 255, .07); font: 11px var(--mono); color: #7C918B; }
+.login-term-bar i, .login-card-bar i { width: 10px; height: 10px; border-radius: 50%; }
+.login-term-bar i:nth-child(1), .login-card-bar i:nth-child(1) { background: #FF5F57; }
+.login-term-bar i:nth-child(2), .login-card-bar i:nth-child(2) { background: #FEBC2E; }
+.login-term-bar i:nth-child(3), .login-card-bar i:nth-child(3) { background: #28C840; }
+.login-term-bar span, .login-card-bar span { margin-left: 8px; }
+.login-term-line { padding: 14px 16px; font: 13px/1.5 var(--mono); color: #DDEBE7; min-height: 48px; white-space: nowrap; overflow: hidden; }
+.login-term-line [data-term] .ok { color: #5EEAD4; }
+
+@media (max-width: 980px) { .login-bg canvas { -webkit-mask-image: none; mask-image: none; opacity: .45; } }
+
+/* Ondas: capas de ondas de luz que fluyen por la parte baja de toda la pantalla */
+.ls-ondas .login-bg canvas { -webkit-mask-image: none; mask-image: none; opacity: 1; }
+.ls-ondas .login-aurora i { opacity: calc(var(--lg-blob) * .6); }
+
+/* Una sola columna: el texto arriba, la tarjeta debajo (Fluido, Terminal y Minimalista) */
+.ls-center .login-wrap { grid-template-columns: minmax(0, 440px); justify-content: center; gap: 30px; align-content: center; padding: 56px 20px; }
+.ls-center .login-hero { display: block; max-width: none; text-align: center; }
+.ls-center .login-hero-brand { justify-content: center; margin-bottom: 22px; }
+.ls-center .login-hero-brand > div:last-child { text-align: left; }
+.ls-center .login-headline { font-size: clamp(32px, 4vw, 44px); margin-bottom: 10px; }
+.ls-center .login-lead { margin: 0 auto; font-size: 15px; }
+.ls-center .login-narrow { display: none !important; }
+.ls-center .login-title, .ls-center .login-sub { text-align: left; }
+@media (max-width: 980px) {
+  .ls-center .login-wrap { padding: 64px 18px 36px; gap: 22px; }
+  .ls-center .login-lead { display: none; }
+}
+
+/* Fluido: colores intensos que se mezclan y se mueven más rápido; tarjeta de cristal al centro */
+.ls-fluido { --lg-blob: .7; }
+:root[data-theme="dark"] .ls-fluido { --lg-blob: .55; --lg-a1: #10B981; --lg-a2: #8B5CF6; --lg-a3: #06B6D4; }
+.ls-fluido { --lg-a1: #34D399; --lg-a2: #A78BFA; --lg-a3: #38BDF8; }
+.ls-fluido .login-aurora i { filter: blur(70px); animation-duration: 14s; }
+.ls-fluido .login-aurora i:nth-child(1) { width: 60vw; height: 60vw; left: -10vw; top: -20vw; }
+.ls-fluido .login-aurora i:nth-child(2) { width: 55vw; height: 55vw; left: 30vw; top: 35vh; animation-duration: 17s; }
+.ls-fluido .login-aurora i:nth-child(3) { width: 50vw; height: 50vw; right: -12vw; top: -6vw; animation-duration: 19s; }
+.ls-fluido .login-dots { opacity: .25; }
+.ls-fluido .login-headline span { background-image: linear-gradient(100deg, #059669, #7C3AED 55%, #0284C7); }
+:root[data-theme="dark"] .ls-fluido .login-headline span { background-image: linear-gradient(100deg, #6EE7B7, #C4B5FD 55%, #7DD3FC); }
+
+/* Minimalista: sin movimiento ni brillos; solo la tarjeta, limpia */
+.ls-minimal { --lg-bg: var(--bg); }
+.ls-minimal .login-dots { opacity: .35; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000, transparent 80%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000, transparent 80%); }
+.ls-minimal .login-side::before, .ls-minimal .login-card::before { display: none; }
+.ls-minimal .login-logo::before { animation: none; }
+.ls-minimal .login-headline { font-size: clamp(26px, 3vw, 32px); }
+.ls-minimal .login-headline span { animation: none; }
+.ls-minimal .login-card { box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -18px rgba(0, 0, 0, .25); }
+
+/* Terminal: consola de fósforo verde, siempre oscura, con el arranque del sistema corriendo detrás */
+/* :root body.… gana a «:root[data-theme=dark] .login-body», que define los --lg-* del tema oscuro */
+:root body.login-body.ls-terminal {
+  --lg-bg: #030806; --lg-ink: #C8FFD9; --lg-card: rgba(4, 14, 9, .9); --lg-card-line: rgba(74, 222, 128, .28);
+  --text: #C8FFD9; --text-muted: #6FBF8A; --text-faint: #3F7F55; --accent: #4ADE80; --accent-text: #4ADE80;
+  --control: #020604; --surface: #04120A; --surface-2: rgba(74, 222, 128, .1); --border: rgba(74, 222, 128, .22); --border-strong: rgba(74, 222, 128, .4);
+  --sans: var(--mono); font-family: var(--mono); color-scheme: dark;
+}
+.ls-terminal .login-theme { display: none; }
+.login-boot {
+  position: absolute; inset: 0; margin: 0; padding: 24px 28px; overflow: hidden;
+  font: 12px/1.65 var(--mono); color: #2F8F55; white-space: pre-wrap;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%); mask-image: linear-gradient(180deg, transparent, #000 40%);
+  opacity: .55;
+}
+.login-boot b { color: #4ADE80; font-weight: 500; }
+.login-scan {  /* líneas de barrido y viñeta de monitor CRT */
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .28) 0 1px, transparent 1px 3px),
+              radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .65));
+}
+.ls-terminal .login-logo::before { background: #4ADE80; animation: none; box-shadow: 0 0 18px rgba(74, 222, 128, .6); }
+.ls-terminal .login-logo::after { background: #04140A; }
+.ls-terminal .login-logo span { color: #4ADE80; text-shadow: 0 0 8px #4ADE80; }
+.ls-terminal .login-headline { font-weight: 600; letter-spacing: -0.02em; text-shadow: 0 0 14px rgba(74, 222, 128, .35); }
+:root body.ls-terminal .login-headline span { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #4ADE80; animation: none; }
+.ls-terminal .login-headline span::after { content: "_"; animation: lg-blink 1.05s steps(1) infinite; }
+.ls-terminal .login-side::before, .ls-terminal .login-card::before { display: none; }
+.ls-terminal .login-card { padding: 0 0 22px; border-radius: 10px; border: 1px solid var(--lg-card-line); box-shadow: 0 0 0 1px rgba(74, 222, 128, .06), 0 0 60px -20px rgba(74, 222, 128, .35); overflow: hidden; }
+.ls-terminal .login-card > :not(.login-card-bar) { margin-left: 28px; margin-right: 28px; }
+.ls-terminal .login-card-bar { margin-bottom: 22px; border-bottom-color: var(--lg-card-line); color: #4F9F6B; }
+.ls-terminal .login-title { font-size: 18px; }
+.ls-terminal .login-title::before { content: "$ "; color: #4ADE80; }
+.ls-terminal .login-field label::after { content: ":"; }
+.ls-terminal .login-field label { text-transform: lowercase; }
+.ls-terminal .login-input input { border-radius: 4px; caret-color: #4ADE80; }
+:root body.ls-terminal .login-submit { border-radius: 4px; color: #02150A; background: #4ADE80; box-shadow: 0 0 24px -6px rgba(74, 222, 128, .7); }
+:root body.ls-terminal .login-submit:hover { background: #86EFAC; }
+.ls-terminal .login-meta b, .ls-terminal .login-meta a, .ls-terminal code { color: #4ADE80; }
+.ls-terminal .flash-error { background: rgba(248, 113, 113, .1); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, .3); }
+
 /* ── Dedicatoria a Matías ── */
 .dedication-link {
   display: block; margin: 0 10px 8px; padding: 8px 10px; border-radius: var(--radius-sm);
@@ -1868,3 +1981,10 @@ table.lx tbody tr:hover td { background: color-mix(in srgb, var(--accent-bg) 55%
 
 /* Pestañas y botones segmentados: el activo en relieve */
 .seg button.active { box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* Apariencia → miniaturas de los estilos del login */
+.opt-preview.lp { align-items: center; justify-content: center; }
+.opt-preview.lp.split { justify-content: flex-end; padding-right: 10%; }
+.opt-preview.lp u { width: 30%; height: 64%; border-radius: 4px; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.opt-preview.lp.term u { background: #04140A; border: 1px solid #4ADE80; box-shadow: 0 0 10px rgba(74, 222, 128, .45); }
+.opt .small { font-weight: 500; }
