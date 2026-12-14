@@ -13,7 +13,7 @@
 {%- set st = look.style %}
 <body class="login-body ls-{{ st }}{% if look_centered %} ls-center{% endif %}">
   <div class="login-bg" aria-hidden="true">
-    {%- if st in ('aurora', 'nucleo', 'fluido', 'ondas') %}<div class="login-aurora"><i></i><i></i><i></i></div>{% endif %}
+    {%- if st in ('aurora', 'nucleo', 'fluido', 'ondas', 'servidor') %}<div class="login-aurora"><i></i><i></i><i></i></div>{% endif %}
     {%- if st != 'terminal' %}<div class="login-dots"></div>{% endif %}
     {%- if st == 'aurora' %}<canvas id="login-net"></canvas>{% endif %}
     {%- if st == 'ondas' %}<canvas id="login-waves"></canvas>{% endif %}
@@ -43,6 +43,8 @@
       </div>
       {%- elif st == 'nucleo' %}
       <div class="login-orb"><canvas id="login-orb"></canvas></div>
+      {%- elif st == 'servidor' %}
+      {% include "_login_server.html" %}
       {%- endif %}
     </section>
 

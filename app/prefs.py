@@ -85,7 +85,7 @@ def save(username, prefs):
 # entra) y los cambia un administrador. Van en el mismo prefs.json bajo una clave que no puede ser un
 # nombre de usuario Linux (roles.USER_RE no admite «*»), así que también entran en los respaldos del panel.
 LOGIN_KEY = "*login"
-LOGIN_STYLES = {"aurora": "Aurora", "nucleo": "Núcleo 3D", "ondas": "Ondas", "fluido": "Fluido",
+LOGIN_STYLES = {"servidor": "Servidor", "aurora": "Aurora", "nucleo": "Núcleo 3D", "ondas": "Ondas", "fluido": "Fluido",
                 "terminal": "Terminal", "minimal": "Minimalista"}
 LOGIN_CENTERED = ("fluido", "terminal", "minimal")  # una sola columna, el texto encima de la tarjeta
 LOGIN_TEXTS = {  # campo: (predeterminado, largo máximo)
@@ -103,7 +103,7 @@ def login_clean(p):
     """Estilo de la lista blanca; textos sin caracteres de control, recortados; vacío → predeterminado.
     No hace falta escapar: Jinja escapa al pintar."""
     p = p if isinstance(p, dict) else {}
-    out = {"style": p["style"] if p.get("style") in LOGIN_STYLES else "aurora"}
+    out = {"style": p["style"] if p.get("style") in LOGIN_STYLES else "servidor"}
     for key, (default, maxlen) in LOGIN_TEXTS.items():
         text = _CTRL.sub(" ", str(p.get(key) or "")).strip()[:maxlen].strip()
         out[key] = text or default
@@ -180,7 +180,7 @@ if __name__ == "__main__":
     assert css(clean({"sidebar": "light"})) == ""
     assert clean({"skin": "moderno"})["skin"] == "moderno" and clean({"skin": "x\"><script>"})["skin"] == "clasico"
     lc = login_clean({"style": "x", "head1": "  Hola\n<b>mundo</b> ", "lead": "a" * 999, "title": "\x00"})
-    assert lc["style"] == "aurora" and lc["head1"] == "Hola <b>mundo</b>" and len(lc["lead"]) == 180
-    assert lc["title"] == LOGIN_TEXTS["title"][0] and login_clean(None)["style"] == "aurora"
+    assert lc["style"] == "servidor" and lc["head1"] == "Hola <b>mundo</b>" and len(lc["lead"]) == 180
+    assert lc["title"] == LOGIN_TEXTS["title"][0] and login_clean(None)["style"] == "servidor"
     assert login_clean({"style": "terminal"})["style"] == "terminal"
     print("ok")

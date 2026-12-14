@@ -29,14 +29,14 @@ css = app.test_client().get("/static/css/style.css"); assert b'html[data-skin="m
 
 # Pantalla de inicio de sesión: global; estilo de la lista blanca, textos limpios y solo administradores
 anon = app.test_client()
-assert 'ls-aurora' in anon.get("/login").get_data(as_text=True)  # predeterminado
+assert 'ls-servidor' in anon.get("/login").get_data(as_text=True)  # predeterminado
 r = c.post("/apariencia/login", json={"style": "terminal", "head1": "Hola <b>SENABED</b>"}, headers=H).get_json()
 assert r["ok"] and r["look"]["style"] == "terminal", r
 html = anon.get("/login").get_data(as_text=True)
 assert "ls-terminal" in html and "data-boot" in html and "Hola &lt;b&gt;SENABED&lt;/b&gt;" in html  # escapado
 assert "ls-ondas" in anon.get("/login?estilo=ondas").get_data(as_text=True)      # vista previa
 assert "ls-terminal" in anon.get("/login?estilo=x").get_data(as_text=True)       # fuera de lista: el guardado
-assert c.post("/apariencia/login", json={"style": "nope"}, headers=H).get_json()["look"]["style"] == "aurora"
+assert c.post("/apariencia/login", json={"style": "nope"}, headers=H).get_json()["look"]["style"] == "servidor"
 json.dump({"default": "admin", "users": {"admin": {"role": "admin", "modules": []}, "ana": {"role": "custom", "modules": []}}},
           open(TMPD + "/roles.json", "w"))
 ana = app.test_client()

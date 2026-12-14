@@ -785,6 +785,79 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 15
 .ls-terminal .login-meta b, .ls-terminal .login-meta a, .ls-terminal code { color: #4ADE80; }
 .ls-terminal .flash-error { background: rgba(248, 113, 113, .1); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, .3); }
 
+/* Servidor: servidor isométrico (SVG en _login_server.html) con luces, cable con datos y terminal flotante en vivo */
+.ls-servidor {
+  --sv-top: #FFFFFF; --sv-front: #E4EEEB; --sv-side: #C9D9D4; --sv-bezel: #D3E1DC; --sv-bay: #F5F9F8;
+  --sv-edge: rgba(15, 60, 50, .14); --sv-hi: #FFFFFF; --sv-vent: rgba(15, 50, 44, .2); --sv-mark: rgba(14, 124, 107, .45);
+  --sv-grid: rgba(14, 124, 107, .14); --sv-plate: rgba(16, 185, 129, .07); --sv-plate-line: rgba(14, 124, 107, .22);
+  --sv-halo: rgba(16, 185, 129, .3); --sv-cable: rgba(15, 50, 44, .22); --sv-flow: #10B981;
+}
+:root[data-theme="dark"] .ls-servidor {
+  --sv-top: #2E3F3B; --sv-front: #1B2725; --sv-side: #101A18; --sv-bezel: #0A1110; --sv-bay: #1B2826;
+  --sv-edge: rgba(255, 255, 255, .07); --sv-hi: rgba(255, 255, 255, .22); --sv-vent: rgba(255, 255, 255, .09); --sv-mark: rgba(94, 234, 212, .4);
+  --sv-grid: rgba(94, 234, 212, .09); --sv-plate: rgba(16, 185, 129, .06); --sv-plate-line: rgba(94, 234, 212, .2);
+  --sv-halo: rgba(16, 185, 129, .4); --sv-cable: rgba(255, 255, 255, .1); --sv-flow: #5EEAD4;
+}
+.ls-servidor .login-headline { font-size: clamp(34px, 3.6vw, 50px); margin-bottom: 12px; }
+.ls-servidor .login-hero-brand { margin-bottom: 22px; }
+.ls-servidor .login-lead { margin-bottom: 4px; font-size: 15.5px; }
+.login-srv { position: relative; width: 600px; max-width: 100%; aspect-ratio: 3 / 2; margin-left: -12px; }
+.srv-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sv-gridline { fill: none; stroke: var(--sv-grid); stroke-width: 1; }
+.sv-halo { fill: var(--sv-halo); }
+.sv-plate { fill: var(--sv-plate); stroke: var(--sv-plate-line); stroke-width: 1; }
+.sv-top { fill: var(--sv-top); }
+.sv-front { fill: var(--sv-front); }
+.sv-side { fill: var(--sv-side); }
+.sv-top, .sv-front, .sv-side { stroke: var(--sv-edge); stroke-width: 1; stroke-linejoin: round; }
+.sv-hi { fill: none; stroke: var(--sv-hi); stroke-width: 1.2; stroke-linejoin: round; }
+.sv-bezel { fill: var(--sv-bezel); }
+.sv-bay { fill: var(--sv-bay); stroke: var(--sv-edge); stroke-width: .8; }
+.sv-vent { stroke: var(--sv-vent); stroke-width: 1.2; stroke-linecap: round; }
+.sv-mark { font: 600 11px var(--mono); letter-spacing: 4px; fill: var(--sv-mark); text-anchor: middle; }
+.sv-led { fill: #34D399; animation: sv-breathe 3.2s ease-in-out infinite; }
+.sv-led.net { fill: #60A5FA; }
+.sv-led.amber { fill: #FBBF24; }
+.sv-led.act { animation: sv-flick 1.6s linear infinite; }
+.login-srv.busy .sv-led.act { animation-duration: .45s; }
+.sv-cable { fill: none; stroke: var(--sv-cable); stroke-width: 4; stroke-linecap: round; }
+.sv-flow { fill: none; stroke: var(--sv-flow); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 5 34; animation: sv-flow 1.4s linear infinite; }
+.login-srv.busy .sv-flow { animation-duration: .6s; }
+.sv-puck { fill: var(--sv-top); stroke: var(--sv-edge); }
+.sv-puck-ring { fill: none; stroke: var(--sv-flow); stroke-width: 1.5; opacity: .6; transform-box: fill-box; transform-origin: center; animation: sv-ring 2.4s ease-out infinite; }
+.sv-puck-dot { fill: var(--sv-flow); }
+.sv-beam-a { stop-color: var(--sv-flow); stop-opacity: .22; }
+.sv-beam-b { stop-color: var(--sv-flow); stop-opacity: 0; }
+.sv-beam { animation: sv-breathe 4s ease-in-out infinite; }
+@keyframes sv-breathe { 50% { opacity: .55; } }
+@keyframes sv-flick { 0%, 100% { opacity: 1; } 8% { opacity: .2; } 14% { opacity: 1; } 47% { opacity: 1; } 50% { opacity: .25; } 56% { opacity: 1; } 71% { opacity: .3; } 74% { opacity: 1; } }
+@keyframes sv-flow { to { stroke-dashoffset: -39; } }
+@keyframes sv-ring { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+
+/* La terminal flota sobre la base, a la derecha del servidor */
+.srv-term {
+  position: absolute; left: 47.5%; top: 2%; width: 52.5%; border-radius: 12px; overflow: hidden;
+  background: rgba(8, 17, 15, .9); border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: 0 30px 60px -28px rgba(4, 30, 24, .7), 0 0 0 1px rgba(0, 0, 0, .1), 0 0 40px -18px var(--sv-flow);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  animation: sv-float 6s ease-in-out infinite alternate;
+}
+.srv-term .login-term-bar { padding: 8px 12px; }
+.srv-term .login-term-bar i { width: 9px; height: 9px; }
+.srv-out { height: 172px; padding: 10px 13px 6px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font: 10.5px/1.6 var(--mono); color: #C9DDD7; white-space: pre; }
+.srv-out .p { color: #5EEAD4; }
+.srv-out .dim { color: #6B827C; }
+.srv-out .ok { color: #4ADE80; }
+.srv-out .warn { color: #FBBF24; }
+.srv-out .login-cursor { width: 6px; height: 1.15em; vertical-align: -2px; }
+.srv-status { display: flex; gap: 12px; padding: 6px 13px; border-top: 1px solid rgba(255, 255, 255, .07); background: rgba(16, 185, 129, .08); font: 10px var(--mono); color: #7C918B; }
+.srv-status span { display: inline-flex; align-items: center; gap: 5px; }
+.srv-status span:nth-child(3) { margin-left: auto; }
+.srv-status i { width: 6px; height: 6px; border-radius: 50%; background: #34D399; box-shadow: 0 0 6px #34D399; }
+.srv-status b { color: #DDEBE7; font-weight: 500; font-variant-numeric: tabular-nums; }
+@keyframes sv-float { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+.opt-preview.lp.srv u { background: #08110F; border: 1px solid rgba(94, 234, 212, .35); box-shadow: -34px 10px 0 -6px #22302D, 0 0 10px rgba(16, 185, 129, .35); }
+
 /* ── Dedicatoria a Matías ── */
 .dedication-link {
   display: block; margin: 0 10px 8px; padding: 8px 10px; border-radius: var(--radius-sm);

@@ -76,6 +76,7 @@
 {% if is_admin %}
 {#- Pantalla de inicio de sesión: global (se ve antes de entrar), así que solo la cambia un administrador -#}
 {%- set LP = {
+  'servidor': ('split srv', 'radial-gradient(40% 50% at 30% 70%, rgba(16,185,129,.35), transparent 70%), #0B1513', 'Servidor con luces y terminal en vivo'),
   'aurora': ('split', 'radial-gradient(60% 90% at 15% 10%, #A7F3D0, transparent 70%), radial-gradient(50% 80% at 90% 0, #BFDBFE, transparent 70%), #F4F8F7', 'Aurora, red animada y terminal'),
   'nucleo': ('split', 'radial-gradient(circle at 32% 55%, transparent 0 15px, #5EEAD4 16px 17px, transparent 18px), radial-gradient(circle at 32% 55%, rgba(34,211,238,.35), transparent 40%), #0A1A17', 'Esfera 3D de puntos con órbitas'),
   'ondas': ('split', 'linear-gradient(180deg, #F4F8F7 52%, #A7F3D0 52% 66%, #67E8F9 66% 82%, #93C5FD 82%)', 'Ondas de luz que fluyen abajo'),

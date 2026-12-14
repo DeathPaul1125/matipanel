@@ -2,6 +2,17 @@
 
 Versionado semántico: MAYOR.MENOR.PARCHE. Cada versión indica su fecha de publicación.
 
+## [0.23.1] - 2026-12-14
+
+### Mejorado
+- **Nuevo estilo de login «Servidor», ahora el predeterminado:**
+  - un servidor de cuatro unidades dibujado en 3D isométrico, con discos y **luces que parpadean**, sobre un piso con rejilla;
+  - un cable lleva **paquetes de datos** hasta una **terminal flotante** que escribe comandos y muestra su resultado (`uptime`, `docker ps`, `df -h`, un respaldo con barra de progreso, `ufw status`…);
+  - una barra de estado con CPU y RAM que cambian; mientras corre un comando, las luces y el cable se aceleran;
+  - todo son datos de ejemplo, no del servidor real, porque la página es pública;
+  - se ve en claro y en oscuro, y queda quieto con «movimiento reducido»;
+  - los demás estilos siguen disponibles en **Apariencia → Pantalla de inicio de sesión**.
+
 ## [0.23.0] - 2026-12-14
 
 ### Mejorado

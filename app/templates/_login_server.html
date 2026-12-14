@@ -1,0 +1,65 @@
+{#- Estilo «Servidor»: servidor isométrico en SVG con luces, cable con datos y una terminal flotante (login.js la llena).
+    Caras en coordenadas locales con matrices isométricas (frente: matrix(.866 .5 0 1), lado: matrix(.866 -.5 0 1)). -#}
+<div class="login-srv" aria-hidden="true">
+  <svg class="srv-art" viewBox="0 0 600 400">
+    <defs>
+      <filter id="sv-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="sv-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+      <linearGradient id="sv-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="sv-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="sv-beam-a"/><stop offset="1" class="sv-beam-b"/></linearGradient>
+      <radialGradient id="sv-fade"><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="sv-floor-mask"><ellipse cx="250" cy="300" rx="300" ry="120" fill="url(#sv-fade)"/></mask>
+      <pattern id="sv-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" class="sv-gridline"/></pattern>
+    </defs>
+
+    {#- Piso: rejilla isométrica que se desvanece y resplandor bajo el servidor -#}
+    <g mask="url(#sv-floor-mask)"><g transform="matrix(.866 .5 .866 -.5 20 252)"><rect x="-260" y="-200" width="700" height="520" fill="url(#sv-grid)"/></g></g>
+    <ellipse cx="170" cy="282" rx="150" ry="70" class="sv-halo" filter="url(#sv-soft)"/>
+    <g transform="matrix(.866 .5 .866 -.5 20 252)">
+      <rect x="-24" y="-24" width="248" height="158" rx="12" class="sv-plate"/>
+      {#- cable del servidor a la base de la terminal, con paquetes que lo recorren -#}
+      <path d="M200 55 H288 Q302 55 302 69 V206" class="sv-cable"/>
+      <path d="M200 55 H288 Q302 55 302 69 V206" class="sv-flow" filter="url(#sv-glow)"/>
+      <circle cx="302" cy="206" r="26" class="sv-puck"/>
+      <circle cx="302" cy="206" r="14" class="sv-puck-ring"/>
+      <circle cx="302" cy="206" r="4" class="sv-puck-dot" filter="url(#sv-glow)"/>
+    </g>
+    <path d="M436 300 L484 300 L592 238 L322 238 Z" fill="url(#sv-beam)" class="sv-beam"/>
+
+    {#- Cuatro unidades apiladas, de abajo hacia arriba -#}
+    {%- for i in [3, 2, 1, 0] %}
+    <g transform="translate(0 {{ i * 46 }})">
+      <path d="M20 78L193.2 178L288.5 123L115.3 23Z" class="sv-top"/>
+      <path d="M20 78L193.2 178V214L20 114Z" class="sv-front"/>
+      <path d="M20 78L193.2 178V214L20 114Z" fill="url(#sv-sheen)"/>
+      <path d="M193.2 178L288.5 123V159L193.2 214Z" class="sv-side"/>
+      <path d="M20 78L193.2 178L288.5 123" class="sv-hi"/>
+      <g transform="matrix(.866 .5 0 1 20 78)">
+        <rect x="6" y="5" width="188" height="26" rx="3" class="sv-bezel"/>
+        {%- for j in range(4) %}
+        <rect x="{{ 12 + j * 26 }}" y="9" width="22" height="18" rx="2" class="sv-bay"/>
+        <line x1="{{ 15 + j * 26 }}" y1="22" x2="{{ 27 + j * 26 }}" y2="22" class="sv-vent"/>
+        <circle cx="{{ 29 + j * 26 }}" cy="13" r="1.7" class="sv-led act{% if (i + j) % 5 == 3 %} amber{% endif %}" style="animation-delay:-{{ '%.2f' | format((i * 0.73 + j * 0.41) % 1.6) }}s" filter="url(#sv-glow)"/>
+        {%- endfor %}
+        {%- for j in range(9) %}<line x1="{{ 122 + j * 4 }}" y1="10" x2="{{ 122 + j * 4 }}" y2="26" class="sv-vent"/>{% endfor %}
+        <circle cx="172" cy="18" r="2.6" class="sv-led ok" style="animation-delay:-{{ i * 0.9 }}s" filter="url(#sv-glow)"/>
+        <circle cx="183" cy="18" r="2.6" class="sv-led {{ 'net' if i % 2 == 0 else 'ok' }} act" style="animation-delay:-{{ '%.2f' | format(i * 0.37) }}s" filter="url(#sv-glow)"/>
+      </g>
+      <g transform="matrix(.866 -.5 0 1 193.2 178)">
+        {%- for v in [10, 15, 20, 25] %}<line x1="12" y1="{{ v }}" x2="70" y2="{{ v }}" class="sv-vent"/>{% endfor %}
+        <rect x="80" y="11" width="16" height="12" rx="2" class="sv-bay"/>
+        <circle cx="88" cy="17" r="1.6" class="sv-led net act" style="animation-delay:-{{ '%.2f' | format(i * 0.53) }}s" filter="url(#sv-glow)"/>
+      </g>
+      {%- if i == 0 %}
+      <g transform="matrix(.866 .5 -.866 .5 115.3 23)"><text x="100" y="62" class="sv-mark">MATIPANEL</text></g>
+      {%- endif %}
+    </g>
+    {%- endfor %}
+  </svg>
+
+  <div class="srv-term">
+    <div class="login-term-bar"><i></i><i></i><i></i><span>root@srv: ~</span></div>
+    <div class="srv-out" data-srv></div>
+    <div class="srv-status"><span><i></i>nginx</span><span><i></i>docker</span><span>cpu <b data-cpu>18</b>%</span><span>ram <b data-ram>27</b>%</span></div>
+  </div>
+</div>

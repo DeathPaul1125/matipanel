@@ -331,6 +331,69 @@
     }
   }
 
+  // ── Servidor: la terminal flotante escribe comandos y muestra su salida (datos de ejemplo, no del servidor real) ──
+  const srv = document.querySelector('[data-srv]');
+  if (srv) {
+    const scene = srv.closest('.login-srv');
+    const SCRIPT = [
+      ['uptime', [['', ' 10:42:07 up 42 days, load 0.18 0.22 0.19']]],
+      ['docker ps', [['dim', 'NAME        STATUS        PORTS'], ['', 'nginx       '], ['', 'app-web     '], ['', 'postgres    '], ['', 'redis       ']].map(([c, t], i) =>
+        i ? [c, t + ['Up 12 days    80, 443', 'Up 12 days    8000', 'Up 30 days    5432', 'Up 30 days    6379'][i - 1]] : [c, t])],
+      ['systemctl is-active nginx docker', [['ok', 'active'], ['ok', 'active']]],
+      ['df -h /', [['dim', 'Filesystem  Size  Used  Avail  Use%'], ['', '/dev/sda1    80G   31G    49G   39%']]],
+      ['matipanel backup --apps', [['bar', ''], ['ok', '✓ respaldo completado · 3 apps · 1.2G']]],
+      ['free -h', [['dim', '       total   used   free'], ['', 'Mem:    15Gi  4.2Gi   10Gi']]],
+      ['ufw status', [['ok', 'Status: active'], ['', '22, 80, 443, 9443/tcp   ALLOW']]],
+    ];
+    const MAX = 10, wait = ms => new Promise(r => setTimeout(r, ms));
+    const line = (cls, text) => {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = text;
+      srv.appendChild(d);
+      while (srv.children.length > MAX) srv.firstChild.remove();
+      return d;
+    };
+    const prompt = () => {
+      const d = line('', ''), p = document.createElement('span'), c = document.createElement('span'), cur = document.createElement('span');
+      p.className = 'p'; p.textContent = 'root@srv:~# '; cur.className = 'login-cursor';
+      d.append(p, c, cur);
+      return [c, cur];
+    };
+    const bar = pct => `[${'█'.repeat(Math.round(pct / 5)).padEnd(20, '░')}] ${String(pct).padStart(3)}%`;
+    if (reduce) {
+      SCRIPT.slice(0, 2).forEach(([cmd, out]) => { prompt()[0].textContent = cmd; out.forEach(o => line(...o)); });
+      srv.querySelectorAll('.login-cursor').forEach(c => c.remove());
+      prompt();
+    } else {
+      (async () => {
+        for (let k = 0; ; k = (k + 1) % SCRIPT.length) {
+          const [cmd, out] = SCRIPT[k], [c, cur] = prompt();
+          await wait(700);
+          for (let i = 1; i <= cmd.length; i++) { c.textContent = cmd.slice(0, i); await wait(35 + Math.random() * 60); }
+          await wait(260); cur.remove(); scene.classList.add('busy');
+          for (const [cls, text] of out) {
+            if (cls === 'bar') {
+              const d = line('warn', bar(0));
+              for (let p = 0; p <= 100; p += 4) { d.textContent = bar(p); await wait(45 + Math.random() * 70); }
+              d.className = 'ok';
+            } else { line(cls, text); await wait(90); }
+          }
+          scene.classList.remove('busy');
+          await wait(1600);
+        }
+      })();
+      const cpu = document.querySelector('[data-cpu]'), ram = document.querySelector('[data-ram]');
+      let c = 18, r = 27;
+      setInterval(() => {
+        if (document.hidden) return;
+        c = Math.max(4, Math.min(64, c + Math.round((Math.random() - 0.45) * 9) + (scene.classList.contains('busy') ? 6 : -2)));
+        r = Math.max(22, Math.min(41, r + Math.round((Math.random() - 0.5) * 3)));
+        cpu.textContent = c; ram.textContent = r;
+      }, 1400);
+    }
+  }
+
   // ── Formulario ──
   document.querySelectorAll('[data-eye]').forEach(btn => btn.addEventListener('click', () => {
     const inp = document.getElementById(btn.dataset.eye), show = inp.type === 'password';
